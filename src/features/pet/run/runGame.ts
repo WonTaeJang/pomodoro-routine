@@ -16,6 +16,7 @@ import {
   type ObstacleKind,
 } from "./runArt";
 import {
+  BIRD,
   createCourse,
   extendCourse,
   isObstacle,
@@ -116,6 +117,8 @@ export type RunState = {
   snacks: number;
   bumps: number;
   hitAt: number;
+  /** What was bumped last, for its effect. */
+  hitKind: ObstacleKind | null;
   doubleAt: number;
   /** Worn out (or stopped) at this time. */
   overAt: number | null;
@@ -142,6 +145,7 @@ export function createRun(
     snacks: 0,
     bumps: 0,
     hitAt: -Infinity,
+    hitKind: null,
     doubleAt: -Infinity,
     overAt: null,
   };
@@ -236,7 +240,11 @@ export const kkamiBox = (state: RunState): Box => bounds(kkamiDots(state));
 /** An obstacle's dots, in world units. */
 export function obstacleDots(thing: Thing & { kind: ObstacleKind }): Box[] {
   const sink = thing.kind === "puddle" ? PUDDLE_SINK : 0;
-  return move(OBSTACLE_DOTS[thing.kind], thing.x, RUN.ground + sink);
+  return move(
+    OBSTACLE_DOTS[thing.kind],
+    thing.x,
+    RUN.ground + sink - thing.lift,
+  );
 }
 
 /** The box around a thing as drawn. */
@@ -274,6 +282,10 @@ function advance(state: RunState, dt: number) {
       Math.max(0, state.speed - (state.tune.max / RUN.stop) * dt)
     : cruise(state) * bumpPace(state.t - state.hitAt, state.tune.slow);
   state.distance += state.speed * dt;
+  // Sparrows close in on Kkami.
+  for (const thing of state.things)
+    if (thing.kind === "bird" && thing.x - state.distance < BIRD.wake)
+      thing.x -= BIRD.speed * dt;
   if (!over) {
     state.score += state.speed * dt * RUN.points.distance;
     state.energy -= (state.tune.drain + state.tune.tire * state.t) * dt;
@@ -314,6 +326,7 @@ function meet(state: RunState) {
       thing.done = true;
       state.bumps++;
       state.hitAt = state.t;
+      state.hitKind = thing.kind;
       state.energy -= state.tune.hit;
       // Trips: a little hop off the ground (one more press still jumps).
       if (onGround(state)) {

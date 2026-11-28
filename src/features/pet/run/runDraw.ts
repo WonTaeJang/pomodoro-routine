@@ -1,7 +1,10 @@
 // 장애물 달리기 화면 그리기 (I-077): 카드의 공원을 키운 배경 위에 코스와 까미.
 // 도트는 기기 픽셀에 맞춰 반올림해 칠해서 크기가 소수여도 이음새 없이 또렷함.
 import {
+  artSize,
+  BIRD_FLAP,
   CELL,
+  OBSTACLE_LAYERS,
   COLORS,
   EFFECT_ART,
   KKAMI_SIZE,
@@ -12,7 +15,17 @@ import {
   TREAT_ART,
   type Art,
 } from "./runArt";
+import { isObstacle } from "./runCourse";
 import { kkamiBlinks, kkamiPose, RUN, type RunState } from "./runGame";
+
+/** Leaves knocked off: sideways drift and how high each pops first. */
+const LEAF_BITS = [
+  [-1, 1.2],
+  [-0.4, 1.6],
+  [0.3, 1.4],
+  [0.9, 1],
+  [1.4, 0.6],
+] as const;
 
 /** What the screen shows: `width` world units across, `pixels` device px per unit. */
 export type RunView = { width: number; pixels: number };
@@ -117,6 +130,18 @@ export function drawRun(
   const { rect, art } = paint;
   scenery(paint, width, state.distance);
   const left = state.distance;
+  const layers = (side: "back" | "front") => {
+    for (const thing of state.things.filter(isObstacle))
+      for (const { art: picture, x: dx, foot } of OBSTACLE_LAYERS[thing.kind]?.[
+        side
+      ] ?? []) {
+        const x = thing.x - left + dx;
+        if (x > width + 20 || x + artSize(picture).width < 0) continue;
+        art(picture, x, RUN.ground - foot);
+      }
+  };
+  // What stands behind the path comes before anything that runs past it.
+  layers("back");
   for (const thing of state.things) {
     const x = thing.x - left;
     if (x > width + 20 || x < -80) continue;
@@ -127,12 +152,15 @@ export function drawRun(
         thing.kind === "snack" ? Math.round(Math.sin(state.t * 6) * 2) : 0;
       art(TREAT_ART[thing.kind], x, RUN.ground - thing.lift + bob);
     } else {
+      let picture: Art = OBSTACLE_ART[thing.kind];
+      if (thing.kind === "bird") {
+        // A small shadow on the path tells how high it flies; wings beat.
+        rect(x + 6, RUN.ground, 24, 4, COLORS.shadow);
+        if (Math.floor(state.t * 8) % 2) picture = BIRD_FLAP;
+      }
       // A puddle lies in the path, a little below the paw line.
-      art(
-        OBSTACLE_ART[thing.kind],
-        x,
-        RUN.ground + (thing.kind === "puddle" ? PUDDLE_SINK : 0),
-      );
+      const sink = thing.kind === "puddle" ? PUDDLE_SINK : 0;
+      art(picture, x, RUN.ground + sink - thing.lift);
     }
   }
   // Kkami's shadow shrinks as he goes up.
@@ -147,12 +175,27 @@ export function drawRun(
   );
   const feet = RUN.ground + Math.round(state.y);
   if (!kkamiBlinks(state)) art(kkamiArt(kkamiPose(state)), kx, feet);
+  // What stands on the near side of the path passes in front of him.
+  layers("front");
   const sinceDouble = state.t - state.doubleAt;
   if (sinceDouble < 0.3) {
     const k = sinceDouble / 0.3;
     art(EFFECT_ART.puff, kx + 20, feet + 12 + k * 10, 4);
   }
   const sinceHit = state.t - state.hitAt;
+  // Bumping the leaves sends a few flying.
+  if (state.hitKind === "arch" && sinceHit < 0.7) {
+    const k = sinceHit / 0.7;
+    LEAF_BITS.forEach(([dx, rise], i) =>
+      rect(
+        kx + 56 + dx * k * 40,
+        feet - 70 - rise * k * 30 + k * k * 90,
+        5,
+        5,
+        i % 2 ? COLORS.L : COLORS.g,
+      ),
+    );
+  }
   if (sinceHit < 0.5) {
     const k = sinceHit / 0.5;
     const height = EFFECT_ART.star.rows.length * 3;

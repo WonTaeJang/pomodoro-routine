@@ -43,7 +43,8 @@ export function pilot(state: RunState) {
     (thing) =>
       isObstacle(thing) && thingBox(thing).x + thingBox(thing).width > body.x,
   );
-  if (!next) return;
+  // Under something overhead: just keep running.
+  if (!next || next.lift > 0) return;
   const box = thingBox(next);
   const gap = box.x - (body.x + body.width);
   const height = RUN.ground - box.y;

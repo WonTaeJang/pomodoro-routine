@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { artSize, OBSTACLE_ART } from "./runArt";
+import { artSize, OBSTACLE_ART, OVERHEAD } from "./runArt";
 import {
+  BIRD,
+  birdShift,
   CHUNKS,
   createCourse,
   extendCourse,
   isObstacle,
   minGap,
+  overheadGap,
   seededRandom,
   SNACK_EVERY,
   WARM_UP,
@@ -110,6 +113,24 @@ describe("장애물 달리기 코스 (I-077)", () => {
       }
   });
 
+  it("머리 위 장애물 앞뒤는 한 번 점프 거리만큼 더 벌어짐 (참새는 날아오는 만큼 더)", () => {
+    for (const speed of [260, 380])
+      for (let seed = 0; seed < 20; seed++) {
+        const things: Thing[] = [];
+        extendCourse(createCourse(seed), things, 40000, speed);
+        const obstacles = things.filter(isObstacle);
+        for (let i = 1; i < obstacles.length; i++) {
+          const [before, next] = [obstacles[i - 1], obstacles[i]];
+          if (!(before.kind in OVERHEAD) && !(next.kind in OVERHEAD)) continue;
+          const end = before.x + artSize(OBSTACLE_ART[before.kind]).width;
+          const extra = next.kind === "bird" ? birdShift(speed) : 0;
+          expect(next.x - end).toBeGreaterThanOrEqual(
+            overheadGap(speed) + extra - 1e-6,
+          );
+        }
+      }
+  });
+
   it("어떤 시드든 잘 뛰면 한 번도 안 부딪히고 끝까지 달릴 수 있음", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const state = play(seed, 120);
@@ -209,6 +230,43 @@ describe("장애물 달리기 한 판 (I-077)", () => {
       expect(bumpPace(since)).toBeGreaterThanOrEqual(last);
       last = bumpPace(since);
     }
+  });
+
+  it("머리 위 장애물은 그냥 달리면 통과, 바로 앞에서 뛰면 부딪힘", () => {
+    for (const kind of ["bird", "arch"] as const)
+      for (const leap of [false, true]) {
+        const state = createRun(2);
+        state.course.end = Infinity;
+        const lift = OVERHEAD[kind]!;
+        const thing: Thing = { id: 1, kind, x: 700, lift, done: false };
+        state.things = [thing];
+        let jumped = false;
+        while (state.t < 4) {
+          const ahead = thing.x - (state.distance + RUN.kkamiX + 84);
+          if (leap && !jumped && ahead < 30) {
+            jump(state);
+            jumped = true;
+          }
+          stepRun(state, RUN.step);
+        }
+        expect({ kind, leap, bumps: state.bumps }).toEqual({
+          kind,
+          leap,
+          bumps: leap ? 1 : 0,
+        });
+      }
+  });
+
+  it("참새는 까미 가까이 오면 길보다 빨리 날아옴", () => {
+    const state = createRun(2);
+    state.course.end = Infinity;
+    const bird: Thing = { id: 1, kind: "bird", x: 2000, lift: 62, done: false };
+    state.things = [bird];
+    stepRun(state, 0.5);
+    expect(bird.x).toBe(2000);
+    state.distance = bird.x - BIRD.wake + 10;
+    stepRun(state, 0.5);
+    expect(bird.x).toBeCloseTo(2000 - BIRD.speed * 0.5, 0);
   });
 
   it("과자는 점수, 간식은 힘을 채움", () => {

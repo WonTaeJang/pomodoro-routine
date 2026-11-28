@@ -18,6 +18,7 @@ import {
   kkamiArt,
   OBSTACLE_ART,
   OBSTACLE_KINDS,
+  OVERHEAD,
   TREAT_ART,
   type Art,
   type KkamiPose,
@@ -36,6 +37,10 @@ const NAMES: Record<ObstacleKind, string> = {
   bush: "덤불",
   puddle: "웅덩이",
   bench: "등받이 벤치",
+  sign: "높은 안내판",
+  logs: "통나무 더미",
+  bird: "낮게 나는 참새",
+  arch: "덩굴 아치",
 };
 const POSES: { pose: KkamiPose; name: string }[] = [
   { pose: "run0", name: "달리기 1" },
@@ -158,8 +163,39 @@ function useClearances(tune: RunTuning) {
   return { rows: tables.rows, fresh: tables.tune === tune };
 }
 
-function ClearanceTable({ rows }: { rows: Clearance[] | undefined }) {
+const px = (width: number, speed: number) =>
+  `${width}px · ${(width / speed).toFixed(2)}초`;
+
+function ClearanceTable({
+  rows,
+  overhead,
+}: {
+  rows: Clearance[] | undefined;
+  overhead: boolean;
+}) {
   if (!rows) return <p className={styles.meta}>계산 중…</p>;
+  // Overhead: running on is always fine; how wide is the spot where a jump bumps?
+  if (overhead)
+    return (
+      <table className={styles.windows}>
+        <thead>
+          <tr>
+            <th>속도</th>
+            <th>뛰면 부딪힘</th>
+            <th>2단으로 넘기</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ speed, danger, double }) => (
+            <tr key={speed}>
+              <td>{speed}</td>
+              <td>{px(danger, speed)}</td>
+              <td>{double > 0 ? `${double}px` : "못 넘음"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
   return (
     <table className={styles.windows}>
       <thead>
@@ -173,11 +209,7 @@ function ClearanceTable({ rows }: { rows: Clearance[] | undefined }) {
         {rows.map(({ speed, single, double }) => (
           <tr key={speed}>
             <td>{speed}</td>
-            <td>
-              {single > 0
-                ? `${single}px · ${(single / speed).toFixed(2)}초`
-                : "못 넘음"}
-            </td>
+            <td>{single > 0 ? px(single, speed) : "못 넘음"}</td>
             <td>{double > 0 ? `${double}px` : "–"}</td>
           </tr>
         ))}
@@ -422,7 +454,9 @@ export function RunLab() {
         <p className={styles.note}>
           파란 테두리가 부딪히는 도트예요. &ldquo;한 번&rdquo;은 그 속도로 달릴
           때 한 번 점프로 넘을 수 있는 출발 위치의 폭, &ldquo;2단만&rdquo;은 2단
-          점프로만 넘을 수 있는 폭이에요. 조절판 값으로 바로 다시 계산해요.
+          점프로만 넘을 수 있는 폭이에요. 머리 위 장애물(참새·덩굴 아치)은 그냥
+          달리면 통과하니, 뛰면 부딪히는 출발 위치의 폭과 닿지 않고 2단 점프로
+          넘을 수 있는 폭을 보여 줘요. 조절판 값으로 바로 다시 계산해요.
         </p>
         <div className={styles.obstacles}>
           {OBSTACLE_KINDS.map((kind) => {
@@ -436,12 +470,16 @@ export function RunLab() {
                 <h3>{NAMES[kind]}</h3>
                 <p className={styles.meta}>
                   {art.rows[0].length}×{art.rows.length}칸 · {width}×{height}px
+                  {kind in OVERHEAD && ` · 땅 위 ${OVERHEAD[kind]}px`}
                 </p>
                 <div
                   data-stale={!clearances.fresh || undefined}
                   className={styles.tableBox}
                 >
-                  <ClearanceTable rows={clearances.rows[kind]} />
+                  <ClearanceTable
+                    rows={clearances.rows[kind]}
+                    overhead={kind in OVERHEAD}
+                  />
                 </div>
                 <p className={styles.meta}>
                   나오는 조각: {chunkIds(kind).join(", ")}

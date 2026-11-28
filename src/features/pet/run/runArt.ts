@@ -63,6 +63,14 @@ export const COLORS = {
   bone: "#fff6dd",
   bench: "#a8792a",
   benchLight: "#c99a4a",
+  woodDark: "#7e5a1e",
+  woodEnd: "#e3c08a",
+  sparrow: "#8a6a4a",
+  sparrowWing: "#c9a37a",
+  sparrowBelly: "#f4ead8",
+  beak: "#f2c94c",
+  leafLight: "#8cc56a",
+  flower: "#f29bb4",
   puff: "#f7f6e9",
   star: "#f2c94c",
   shadow: "#c4a878",
@@ -192,6 +200,69 @@ export const kkamiArt = (pose: KkamiPose): Art =>
 export const KKAMI_SIZE = artSize(KKAMI_RUN[0]);
 
 // --- On the path ------------------------------------------------------------
+const WOOD = {
+  t: COLORS.bench,
+  T: COLORS.benchLight,
+  d: COLORS.woodDark,
+  o: COLORS.woodEnd,
+};
+const BRIGHT_LEAVES = {
+  l: WALK_GAME_COLORS.L,
+  G: WALK_GAME_COLORS.g,
+  H: COLORS.leafLight,
+};
+/** Background pictures, a shade darker than the park so they read as behind. */
+const SHADE = {
+  L: "#4f8a3c",
+  g: "#3f7134",
+  t: "#76561f",
+  T: "#8c6a2c",
+  d: "#5c4318",
+};
+
+// Pictures drawn dot by dot on a grid of color letters ("." = empty).
+type Grid = string[][];
+const grid = (width: number, height: number): Grid =>
+  Array.from({ length: height }, () => Array<string>(width).fill("."));
+const put = (g: Grid, x: number, y: number, c: string) => {
+  if (g[y]?.[x] !== undefined) g[y][x] = c;
+};
+const rowsOf = (g: Grid) => g.map((row) => row.join(""));
+
+/**
+ * The arch's roof slopes up from the near post (left, lower on screen) to the
+ * far one (right): one dot every `step` columns, over a band `band` dots deep.
+ */
+const ARCH = { width: 16, band: 4, step: 3 };
+const archRise = (x: number) => Math.floor(x / ARCH.step);
+const ARCH_RISE = archRise(ARCH.width - 1);
+function archRoofRows() {
+  // The band of vines, and the wooden beam along its top.
+  const height = ARCH.band + 1 + ARCH_RISE;
+  const rows = grid(ARCH.width, height);
+  for (let x = 0; x < ARCH.width; x++) {
+    const bottom = height - 1 - archRise(x);
+    for (let k = 0; k < ARCH.band; k++) {
+      const y = bottom - k;
+      // Leaves, a flower here and there, and a ragged bottom edge.
+      const hash = (x * 7 + y * 13) % 11;
+      if (k === 0 && hash % 3 !== 0) continue;
+      if (k === 1 && hash === 4) continue;
+      rows[y][x] =
+        hash === 2 ? "F" : hash === 5 ? "H" : hash % 4 === 0 ? "G" : "l";
+    }
+    rows[bottom - ARCH.band][x] = "t";
+  }
+  return rowsOf(rows);
+}
+const SPARROW = {
+  b: COLORS.sparrow,
+  B: COLORS.sparrowWing,
+  w: COLORS.sparrowBelly,
+  y: COLORS.beak,
+  k: WALK_GAME_COLORS.k,
+};
+
 export const OBSTACLE_ART = {
   // The card's rock, one dot narrower so a single jump clears it.
   rock: {
@@ -217,8 +288,108 @@ export const OBSTACLE_ART = {
     ],
     colors: { t: COLORS.bench, T: COLORS.benchLight },
   },
+  // 2단 점프: 기둥 위 높은 안내판. 한 번 점프 높이와 거의 같아서 늘 2단.
+  sign: {
+    rows: [
+      "dddddd",
+      "dTTTTd",
+      "dToTod",
+      "dTTTTd",
+      "dddddd",
+      "..tT..",
+      "..tT..",
+      "..tT..",
+      "..tT..",
+      "..tT..",
+      "..tT..",
+      ".dddd.",
+    ],
+    colors: WOOD,
+  },
+  // 2단 점프: 낮지만 아주 넓은 통나무 더미. 빨라지면 한 번으로도 겨우.
+  logs: {
+    rows: [
+      "....oTTTTTTTTTo...",
+      "...ooddddddddddo..",
+      ".oTTTTTTToTTTTTTTo",
+      "ooddddddoodddddddo",
+    ],
+    colors: WOOD,
+  },
+  // 뛰지 않기: 머리 바로 위로 날아오는 참새 (날갯짓은 BIRD_FLAP과 번갈아).
+  bird: {
+    rows: ["...BB.", "..BB..", "ykbbbb", ".bwwbb", "..bb..", "......"],
+    colors: SPARROW,
+  },
+  // 뛰지 않기: 덩굴과 꽃이 덮인 나무 아치. 지붕은 가까운 왼쪽에서 먼 오른쪽으로
+  // 비스듬히 올라감. 기둥은 길 앞뒤 가장자리에 서서 막지 않고(OBSTACLE_LAYERS),
+  // 덩굴 지붕과 가로대에 닿으면 부딪힘. 닿지 않고 2단 점프로 넘는 건 괜찮음.
+  arch: {
+    rows: archRoofRows(),
+    colors: { ...BRIGHT_LEAVES, F: COLORS.flower, t: COLORS.bench },
+  },
 } as const satisfies Record<string, Art>;
 export type ObstacleKind = keyof typeof OBSTACLE_ART;
+
+/** The sparrow's other wing beat. */
+export const BIRD_FLAP: Art = {
+  rows: ["......", "......", "ykbbbb", ".bwwbb", "..BBb.", "...BB."],
+  colors: SPARROW,
+};
+
+/**
+ * Overhead obstacles hang this high (bottom, px above the path): just over
+ * the head of Kkami running (54px), well under a jump.
+ */
+const OVERHEAD_LIFT = 62;
+export const OVERHEAD: Partial<Record<ObstacleKind, number>> = {
+  bird: OVERHEAD_LIFT,
+  arch: OVERHEAD_LIFT,
+};
+
+// 장애물과 함께 그리지만 부딪히지 않는 그림: 까미 뒤(back)나 앞(front).
+/** A post wound with vines, `height` dots tall, in the background shade. */
+function archPost(height: number, wood: string): Art {
+  const g = grid(3, height);
+  for (let y = 0; y < height; y++) {
+    put(g, 1, y, wood);
+    if (y % 3 === 1) put(g, y % 6 === 1 ? 0 : 2, y, y % 2 ? "L" : "g");
+  }
+  put(g, 0, height - 1, "d");
+  put(g, 2, height - 1, "d");
+  return { rows: rowsOf(g), colors: SHADE };
+}
+/** The beam's top at each end (px above the paw line). */
+const BEAM_LEFT = OVERHEAD_LIFT + (ARCH.band + 1) * CELL;
+const BEAM_RIGHT = BEAM_LEFT + ARCH_RISE * CELL;
+/** Feet: the near post on the path's front edge, the far one on its back edge. */
+const NEAR_FOOT = -36;
+const FAR_FOOT = 18;
+
+/** `x`: from the obstacle's left (px). `foot`: the picture's bottom above the paw line (px). */
+export type Layer = { art: Art; x: number; foot: number };
+export const OBSTACLE_LAYERS: Partial<
+  Record<ObstacleKind, { back?: Layer[]; front?: Layer[] }>
+> = {
+  // One post on each side of the path: the far one stands on its back edge,
+  // the near one on its front edge (so it looks closer and passes in front).
+  arch: {
+    back: [
+      {
+        art: archPost(Math.ceil((BEAM_RIGHT - FAR_FOOT) / CELL), "t"),
+        x: (ARCH.width - 2) * CELL,
+        foot: FAR_FOOT,
+      },
+    ],
+    front: [
+      {
+        art: archPost(Math.ceil((BEAM_LEFT - NEAR_FOOT) / CELL), "T"),
+        x: 0,
+        foot: NEAR_FOOT,
+      },
+    ],
+  },
+};
 export const OBSTACLE_KINDS = Object.keys(OBSTACLE_ART) as ObstacleKind[];
 
 export const TREAT_ART = {

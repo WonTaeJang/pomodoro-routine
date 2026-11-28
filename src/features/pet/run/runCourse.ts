@@ -4,6 +4,7 @@
 import {
   artSize,
   OBSTACLE_ART,
+  OVERHEAD,
   type ObstacleKind,
   type TreatKind,
 } from "./runArt";
@@ -101,6 +102,11 @@ const NORMAL: readonly Chunk[] = [
       { kind: "rock", at: 330 },
     ],
   },
+  // 2단 점프: 높은 안내판, 넓은 통나무 더미
+  { id: "sign", level: 2, length: 460, obstacles: [{ kind: "sign", at: 160 }] },
+  { id: "logs", level: 2, length: 540, obstacles: [{ kind: "logs", at: 140 }] },
+  // 뛰지 않기: 움직이지 않는 덩굴 아치가 먼저
+  { id: "arch", level: 2, length: 500, obstacles: [{ kind: "arch", at: 160 }] },
 ];
 // 어려움: 바짝 붙은 장애물, 벤치 다음 바로 돌
 const HARD: readonly Chunk[] = [
@@ -141,6 +147,26 @@ const HARD: readonly Chunk[] = [
       { kind: "puddle", at: 300 },
     ],
   },
+  // 뛰지 않기: 날아오는 참새, 그리고 뛰기·참기를 섞은 조각
+  { id: "bird", level: 3, length: 520, obstacles: [{ kind: "bird", at: 200 }] },
+  {
+    id: "archRock",
+    level: 3,
+    length: 640,
+    obstacles: [
+      { kind: "arch", at: 120 },
+      { kind: "rock", at: 300 },
+    ],
+  },
+  {
+    id: "signBird",
+    level: 3,
+    length: 760,
+    obstacles: [
+      { kind: "sign", at: 120 },
+      { kind: "bird", at: 420 },
+    ],
+  },
 ];
 /** Every few pieces a snack comes along on an easy stretch. */
 const SNACK: Chunk = {
@@ -159,7 +185,14 @@ const WARM_UP_CHUNKS = EASY.filter((chunk) => chunk.id !== "puddle");
 export const SNACK_EVERY = 4;
 const KIBBLE_STEP = 26;
 const LINE_LIFT = 12;
-const ARC = { count: 5, lift: 20, height: 50, benchHeight: 92 };
+const ARC = {
+  count: 5,
+  lift: 20,
+  height: 50,
+  // Over the ones that take a second jump.
+  high: ["bench", "sign", "logs"] as readonly ObstacleKind[],
+  highHeight: 92,
+};
 
 /** How often each level comes up this far along (world units). */
 export function levelChances(distance: number): Record<Level, number> {
@@ -176,12 +209,26 @@ export function levelChances(distance: number): Record<Level, number> {
  */
 export const minGap = (speed: number) => speed * 0.5 + 30;
 
+/** A sparrow starts flying at Kkami this far ahead of him, this fast (px/s). */
+export const BIRD = { wake: 400, speed: 70 };
+/** How far a sparrow flies toward Kkami before they meet, at this speed. */
+export const birdShift = (speed: number) =>
+  (BIRD.speed * BIRD.wake) / (speed + BIRD.speed);
+
+/**
+ * Room around an overhead obstacle: Kkami must be back on the ground before
+ * he passes under it (a whole jump's length more), and must not take off for
+ * the next one while still under it.
+ */
+export const overheadGap = (speed: number) => minGap(speed) + speed * 0.65;
+
 export type Course = {
   random: () => number;
   /** Where the next piece starts. */
   end: number;
-  /** Where the last obstacle ends. */
+  /** Where the last obstacle ends, and whether it hung overhead. */
   clearFrom: number;
+  lastOverhead: boolean;
   lastLevel: Level;
   sinceSnack: number;
   nextId: number;
@@ -196,6 +243,7 @@ export function createCourse(seed: number, start = 0): Course {
     random: seededRandom(seed),
     end: start,
     clearFrom: -Infinity,
+    lastOverhead: false,
     lastLevel: 1,
     sinceSnack: 0,
     nextId: 0,
@@ -238,21 +286,32 @@ export function extendCourse(
     let shift = 0;
     for (const { kind, at } of chunk.obstacles) {
       const { width } = artSize(OBSTACLE_ART[kind]);
+      const lift = OVERHEAD[kind] ?? 0;
+      const overhead = lift > 0;
+      const gap =
+        overhead || course.lastOverhead
+          ? overheadGap(speed) + (kind === "bird" ? birdShift(speed) : 0)
+          : minGap(speed);
       const x = course.end + at + shift;
-      const room = x - course.clearFrom - minGap(speed);
+      const room = x - course.clearFrom - gap;
       if (room < 0) shift -= room;
       const placed = course.end + at + shift;
-      add(kind, placed, 0);
-      // Biscuits arc over it, showing the way.
-      const height = kind === "bench" ? ARC.benchHeight : ARC.height;
+      add(kind, placed, lift);
+      // Biscuits show the way: an arc over it, or a line under it (keep running).
       const middle = placed + width / 2;
+      const height = ARC.high.includes(kind) ? ARC.highHeight : ARC.height;
       for (let i = 0; i < ARC.count; i++) {
         const offset = (i - (ARC.count - 1) / 2) * KIBBLE_STEP;
-        const lift =
+        const arc =
           ARC.lift + height * Math.sin((Math.PI * (i + 0.5)) / ARC.count);
-        add("kibble", middle + offset - 12, Math.round(lift));
+        add(
+          "kibble",
+          middle + offset - 12,
+          overhead ? LINE_LIFT : Math.round(arc),
+        );
       }
       course.clearFrom = placed + width;
+      course.lastOverhead = overhead;
     }
     for (const { at, count } of chunk.lines ?? [])
       for (let i = 0; i < count; i++)
