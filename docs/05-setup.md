@@ -178,6 +178,7 @@ pomodoro-routine/
 ├── src/app/               페이지 (layout.tsx, page.tsx 타이머, calendar/ 캘린더, guide/ 사용법, login/ 로그인, profile/ 내 프로필, auth/callback/ 로그인 뒤 돌아오는 곳)
 ├── src/app/_components/   모든 페이지의 틀 AppShell (헤더, ☰ 메뉴, 저장값 불러오기, 타이머 동작)
 ├── src/app/dev/components 컴포넌트 미리보기 (개발 중에만)
+├── src/app/dev/run        장애물 달리기 테스트: 조절판·장애물 도감 (개발 중에만)
 ├── src/features/timer/    타이머 (로직, store, 화면)
 ├── src/features/history/  세션 기록, 오늘 기록, 기록 공통 계산(sessions.ts: 날짜별 요약, 할 일 제목)
 ├── src/features/calendar/ 캘린더 (날짜별 계산, 달력, 날짜 상세)

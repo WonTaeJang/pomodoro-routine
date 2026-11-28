@@ -33,6 +33,11 @@ export type Thing = {
   done: boolean;
 };
 
+/** An obstacle (not a treat). */
+export const isObstacle = (
+  thing: Thing,
+): thing is Thing & { kind: ObstacleKind } => thing.kind in OBSTACLE_ART;
+
 export type Chunk = {
   id: string;
   level: Level;
@@ -182,6 +187,8 @@ export type Course = {
   nextId: number;
   /** Piece ids in order, for tests. */
   laid: string[];
+  /** Where each piece lies, for the test page. */
+  spans: { id: string; level: Level; from: number; to: number }[];
 };
 
 export function createCourse(seed: number, start = 0): Course {
@@ -193,6 +200,7 @@ export function createCourse(seed: number, start = 0): Course {
     sinceSnack: 0,
     nextId: 0,
     laid: [],
+    spans: [],
   };
 }
 
@@ -251,6 +259,12 @@ export function extendCourse(
         add("kibble", course.end + at + i * KIBBLE_STEP, LINE_LIFT);
     if (chunk.snack !== undefined)
       add("snack", course.end + chunk.snack, LINE_LIFT);
+    course.spans.push({
+      id: chunk.id,
+      level: chunk.level,
+      from: course.end,
+      to: course.end + chunk.length + shift,
+    });
     course.end += chunk.length + shift;
   }
 }

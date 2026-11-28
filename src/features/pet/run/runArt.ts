@@ -219,6 +219,7 @@ export const OBSTACLE_ART = {
   },
 } as const satisfies Record<string, Art>;
 export type ObstacleKind = keyof typeof OBSTACLE_ART;
+export const OBSTACLE_KINDS = Object.keys(OBSTACLE_ART) as ObstacleKind[];
 
 export const TREAT_ART = {
   // A biscuit: points.

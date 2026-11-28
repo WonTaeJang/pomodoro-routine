@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_STEP_MS } from "../pixel/usePixelCanvas";
 import { readBest, saveBest } from "./runBest";
-import { drawRun } from "./runDraw";
+import { drawRun, fitRunCanvas } from "./runDraw";
 import {
   createRun,
   jump,
   meters,
   points,
-  RUN,
   runFinished,
   stepRun,
   stopRun,
@@ -58,18 +57,10 @@ export function useRunGame(events: Events) {
       drawRun(ctx, game.current, view.current);
   }, []);
 
-  // The canvas fills its box: the height shows the whole run, the width as
-  // much path as fits. Sized in device pixels so dots stay sharp.
   const fit = useCallback(() => {
-    const el = canvas.current;
-    if (!el) return;
-    const { clientWidth, clientHeight } = el;
-    if (clientWidth === 0 || clientHeight === 0) return;
-    const dpr = window.devicePixelRatio || 1;
-    const scale = clientHeight / RUN.height;
-    el.width = Math.round(clientWidth * dpr);
-    el.height = Math.round(clientHeight * dpr);
-    view.current = { width: clientWidth / scale, pixels: scale * dpr };
+    const next = canvas.current && fitRunCanvas(canvas.current);
+    if (!next) return;
+    view.current = next;
     paint();
   }, [paint]);
 

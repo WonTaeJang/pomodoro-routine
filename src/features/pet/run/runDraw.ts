@@ -17,6 +17,20 @@ import { kkamiBlinks, kkamiPose, RUN, type RunState } from "./runGame";
 /** What the screen shows: `width` world units across, `pixels` device px per unit. */
 export type RunView = { width: number; pixels: number };
 
+/**
+ * Size a canvas to its box in device pixels: the run's height fills it and
+ * the width shows as much path as fits. Null while the box has no size.
+ */
+export function fitRunCanvas(canvas: HTMLCanvasElement): RunView | null {
+  const { clientWidth, clientHeight } = canvas;
+  if (clientWidth === 0 || clientHeight === 0) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const scale = clientHeight / RUN.height;
+  canvas.width = Math.round(clientWidth * dpr);
+  canvas.height = Math.round(clientHeight * dpr);
+  return { width: clientWidth / scale, pixels: scale * dpr };
+}
+
 const SKY_TOP = 96;
 const GRASS = RUN.ground - 30;
 const PATH = RUN.ground - 18;

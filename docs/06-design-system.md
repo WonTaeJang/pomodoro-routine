@@ -155,7 +155,7 @@ import { PawIcon } from "@/components/icons";
 
 ## 미리보기
 
-`npm run dev` 실행 후 http://localhost:3000/dev/components 에서 모든 공통 컴포넌트, 아이콘, 다크 모드, 모드별 색을 확인할 수 있습니다. 배포 환경에서는 열리지 않습니다.
+`npm run dev` 실행 후 http://localhost:3000/dev/components 에서 모든 공통 컴포넌트, 아이콘, 다크 모드, 모드별 색을 확인할 수 있습니다. 장애물 달리기는 http://localhost:3000/dev/run 에서 값을 조절하며 달려 보고 장애물·까미 그림을 확인합니다. 배포 환경에서는 둘 다 열리지 않습니다.
 
 ## 변경 이력
 

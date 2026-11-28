@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { artSize, OBSTACLE_ART, type ObstacleKind } from "./runArt";
+import { artSize, OBSTACLE_ART } from "./runArt";
 import {
   CHUNKS,
   createCourse,
   extendCourse,
+  isObstacle,
   minGap,
   seededRandom,
   SNACK_EVERY,
   WARM_UP,
   type Thing,
 } from "./runCourse";
+import { pilot } from "./runPilot";
 import {
   bumpPace,
   createRun,
   cruise,
   jump,
-  kkamiBox,
   kkamiDots,
   kkamiPose,
   obstacleDots,
@@ -23,49 +24,15 @@ import {
   runFinished,
   stepRun,
   stopRun,
-  thingBox,
-  type RunState,
+  TUNING,
 } from "./runGame";
 
-const isObstacle = (thing: Thing): thing is Thing & { kind: ObstacleKind } =>
-  thing.kind in OBSTACLE_ART;
 const level = (id: string) => CHUNKS.find((chunk) => chunk.id === id)!.level;
-
-/** Time to rise to `height` and to fall back below it, for a jump of `v`. */
-function airWindow(v: number, height: number) {
-  const root = Math.sqrt(Math.max(0, v * v - 2 * RUN.gravity * height));
-  return { up: (v - root) / RUN.gravity, down: (v + root) / RUN.gravity };
-}
-
-/**
- * A careful player: takes off in the middle of the window that clears the
- * next obstacle, and jumps again at the top when one jump is not enough.
- */
-function player(state: RunState) {
-  const body = kkamiBox(state);
-  const next = state.things.find(
-    (thing) =>
-      isObstacle(thing) && thingBox(thing).x + thingBox(thing).width > body.x,
-  );
-  if (!next) return;
-  const box = thingBox(next);
-  const gap = box.x - (body.x + body.width);
-  const height = RUN.ground - box.y;
-  const { up, down } = airWindow(RUN.jump, height + 2);
-  const early = state.speed * up;
-  const late = state.speed * down - box.width - body.width;
-  const single = late > early;
-  if (state.y === 0 && state.vy === 0) {
-    const target = single ? (early + late) / 2 : early + 4;
-    if (gap <= target && gap > 0) jump(state);
-  } else if (!single && state.jumps === 1 && state.vy > -60 && gap < 30)
-    jump(state);
-}
 
 function play(seed: number, seconds: number, endless = true) {
   const state = createRun(seed);
   while (state.t < seconds) {
-    player(state);
+    pilot(state);
     stepRun(state, RUN.step);
     if (endless) state.energy = 1;
   }
@@ -147,7 +114,7 @@ describe("장애물 달리기 코스 (I-077)", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const state = play(seed, 120);
       expect({ seed, bumps: state.bumps }).toEqual({ seed, bumps: 0 });
-      expect(state.speed).toBe(RUN.speed.max);
+      expect(state.speed).toBe(TUNING.max);
     }
   });
 });
@@ -162,7 +129,7 @@ describe("장애물 달리기 한 판 (I-077)", () => {
       stepRun(state, RUN.step);
       top = Math.min(top, state.y);
     }
-    expect(-top).toBeCloseTo(RUN.jump ** 2 / (2 * RUN.gravity), -1);
+    expect(-top).toBeCloseTo(TUNING.jump ** 2 / (2 * TUNING.gravity), -1);
     jump(state);
     expect(state.jumps).toBe(2);
     expect(kkamiPose(state)).toBe("jump2");
@@ -188,7 +155,7 @@ describe("장애물 달리기 한 판 (I-077)", () => {
     state.course.end = Infinity;
     const before = state.energy;
     while (state.bumps === 0) stepRun(state, RUN.step);
-    expect(before - state.energy).toBeGreaterThan(RUN.energy.hit);
+    expect(before - state.energy).toBeGreaterThan(TUNING.hit);
     // The rock right behind it is safe while Kkami blinks.
     stepRun(state, RUN.safe - 0.05);
     expect(state.bumps).toBe(1);
@@ -230,9 +197,9 @@ describe("장애물 달리기 한 판 (I-077)", () => {
     while (state.bumps === 0) stepRun(state, RUN.step);
     stepRun(state, RUN.step);
     expect(state.y).toBeLessThan(0);
-    expect(state.speed).toBeCloseTo(cruise(state) * RUN.bump.slow, 5);
+    expect(state.speed).toBeCloseTo(cruise(state) * TUNING.slow, 5);
     stepRun(state, RUN.bump.hold + RUN.bump.recover / 2);
-    expect(state.speed).toBeGreaterThan(cruise(state) * RUN.bump.slow);
+    expect(state.speed).toBeGreaterThan(cruise(state) * TUNING.slow);
     expect(state.speed).toBeLessThan(cruise(state));
     stepRun(state, RUN.bump.recover);
     expect(state.speed).toBe(cruise(state));
@@ -255,7 +222,7 @@ describe("장애물 달리기 한 판 (I-077)", () => {
     for (let i = 0; i < 120; i++) stepRun(state, RUN.step);
     expect(state.kibbles).toBe(1);
     expect(state.snacks).toBe(1);
-    expect(state.energy).toBeGreaterThan(0.5 + RUN.energy.snack - 0.05);
+    expect(state.energy).toBeGreaterThan(0.5 + TUNING.snack - 0.05);
     expect(state.score).toBeGreaterThan(RUN.points.kibble + RUN.points.snack);
   });
 

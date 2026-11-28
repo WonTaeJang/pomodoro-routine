@@ -8,6 +8,7 @@ import {
   KKAMI_POSES,
   KKAMI_SIZE,
   OBSTACLE_ART,
+  OBSTACLE_KINDS,
   PUDDLE_SINK,
   TREAT_ART,
   type Box,
@@ -17,9 +18,50 @@ import {
 import {
   createCourse,
   extendCourse,
+  isObstacle,
   type Course,
   type Thing,
 } from "./runCourse";
+
+/** The feel of a run: what the test page (/dev/run) can turn. */
+export type RunTuning = {
+  /** Speed (px/s) at the start, at most, and its gain per second. */
+  start: number;
+  max: number;
+  gain: number;
+  /** Take-off speed (px/s), pull going up and coming down (px/s²). */
+  jump: number;
+  gravity: number;
+  fall: number;
+  doubleJump: number;
+  /** A touch this shallow (px) is not a bump yet. */
+  graze: number;
+  /** Energy (0 to 1) a bump takes and a snack gives. */
+  hit: number;
+  snack: number;
+  /** Energy drains faster the longer the run (per s, plus per s per s). */
+  drain: number;
+  tire: number;
+  /** Speed left right after a bump (0 to 1). */
+  slow: number;
+};
+
+export const TUNING: Readonly<RunTuning> = {
+  start: 260,
+  max: 380,
+  gain: 5,
+  jump: 460,
+  // A stronger pull coming down than going up: a quick landing.
+  gravity: 1400,
+  fall: 2000,
+  doubleJump: 440,
+  graze: 2,
+  hit: 0.2,
+  snack: 0.3,
+  drain: 0.025,
+  tire: 0.0007,
+  slow: 0.35,
+};
 
 export const RUN = {
   /** The visible height; the width follows the screen. Units are px. */
@@ -28,25 +70,15 @@ export const RUN = {
   ground: 240,
   /** Kkami's left edge on screen. */
   kkamiX: 40,
-  /** Pull while going up, and a stronger one coming down: a quick landing. */
-  gravity: 1400,
-  fall: 2000,
-  jump: 460,
-  doubleJump: 440,
-  /** A touch this shallow (px) is not a bump yet. */
-  graze: 2,
   /** A jump pressed just before landing happens on landing (s). */
   buffer: 0.12,
-  speed: { start: 260, gain: 5, max: 380 },
-  /** Energy drains faster the longer the run (per s, plus per s per s). */
-  energy: { drain: 0.025, tire: 0.0007, hit: 0.2, snack: 0.3 },
   /** No second bump right after one (s). */
   safe: 1,
   /**
-   * A bump trips Kkami up: a little hop and the run slows to `slow` of its
-   * speed, stays there for `hold` s, then picks up again over `recover` s.
+   * A bump trips Kkami up: a little hop and the run slows (TUNING.slow),
+   * stays there for `hold` s, then picks up again over `recover` s.
    */
-  bump: { slow: 0.35, hold: 0.2, recover: 0.8, hop: 220 },
+  bump: { hold: 0.2, recover: 0.8, hop: 220 },
   /** Worn out: slows to a stop, sits, then the result (s). */
   stop: 0.6,
   result: 1.4,
@@ -63,6 +95,8 @@ export const RUN = {
 export const UNITS_PER_METER = 10;
 
 export type RunState = {
+  /** Read every step, so the test page can turn it mid-run. */
+  tune: RunTuning;
   course: Course;
   things: Thing[];
   /** Running time (s). */
@@ -87,13 +121,17 @@ export type RunState = {
   overAt: number | null;
 };
 
-export function createRun(seed: number): RunState {
+export function createRun(
+  seed: number,
+  tune: RunTuning = { ...TUNING },
+): RunState {
   const state: RunState = {
+    tune,
     course: createCourse(seed, RUN.kkamiX + KKAMI_SIZE.width + 160),
     things: [],
     t: 0,
     distance: 0,
-    speed: RUN.speed.start,
+    speed: tune.start,
     y: 0,
     vy: 0,
     jumps: 0,
@@ -115,10 +153,10 @@ const onGround = (state: RunState) => state.y === 0 && state.vy === 0;
 
 function takeOff(state: RunState) {
   if (state.jumps === 0) {
-    state.vy = -RUN.jump;
+    state.vy = -state.tune.jump;
     state.jumps = 1;
   } else {
-    state.vy = -RUN.doubleJump;
+    state.vy = -state.tune.doubleJump;
     state.jumps = 2;
     state.doubleAt = state.t;
   }
@@ -156,41 +194,44 @@ const bounds = (boxes: readonly Box[]): Box => {
 const move = (boxes: readonly Box[], dx: number, dy: number) =>
   boxes.map((box) => ({ ...box, x: box.x + dx, y: box.y + dy }));
 
-// 부딪힘은 그림의 도트 그대로: 보이는 순간 닿으면 바로 반응함 (1px 스침만 봐줌).
-const KKAMI_DOTS = new Map<KkamiPose, Box[]>(
-  [
-    ...KKAMI_RUN.map((_, i) => `run${i}` as KkamiPose),
-    ...(Object.keys(KKAMI_POSES) as KkamiPose[]),
-  ].map((pose) => [
-    pose,
-    dotRuns(kkamiArt(pose)).map((box) => ({
-      x: box.x + RUN.graze,
-      y: box.y + RUN.graze,
-      width: box.width - RUN.graze * 2,
-      height: box.height - RUN.graze * 2,
-    })),
-  ]),
-);
+// 부딪힘은 그림의 도트 그대로: 보이는 순간 닿으면 바로 반응함 (살짝 스침만 봐줌).
+const POSES = [
+  ...KKAMI_RUN.map((_, i) => `run${i}` as KkamiPose),
+  ...(Object.keys(KKAMI_POSES) as KkamiPose[]),
+];
+const kkamiDotsByGraze = new Map<number, Map<KkamiPose, Box[]>>();
+function kkamiDotsFor(graze: number) {
+  let dots = kkamiDotsByGraze.get(graze);
+  if (!dots) {
+    dots = new Map(
+      POSES.map((pose) => [
+        pose,
+        dotRuns(kkamiArt(pose)).map((box) => ({
+          x: box.x + graze,
+          y: box.y + graze,
+          width: box.width - graze * 2,
+          height: box.height - graze * 2,
+        })),
+      ]),
+    );
+    kkamiDotsByGraze.set(graze, dots);
+  }
+  return dots;
+}
 const OBSTACLE_DOTS = Object.fromEntries(
-  (Object.keys(OBSTACLE_ART) as ObstacleKind[]).map((kind) => [
-    kind,
-    dotRuns(OBSTACLE_ART[kind]),
-  ]),
+  OBSTACLE_KINDS.map((kind) => [kind, dotRuns(OBSTACLE_ART[kind])]),
 ) as Record<ObstacleKind, Box[]>;
 
 /** Kkami's dots now, in world units. */
 export function kkamiDots(state: RunState): Box[] {
   return move(
-    KKAMI_DOTS.get(kkamiPose(state))!,
+    kkamiDotsFor(state.tune.graze).get(kkamiPose(state))!,
     state.distance + RUN.kkamiX,
     RUN.ground + state.y,
   );
 }
 /** The box around Kkami's dots: what picks up treats. */
 export const kkamiBox = (state: RunState): Box => bounds(kkamiDots(state));
-
-const isObstacle = (thing: Thing): thing is Thing & { kind: ObstacleKind } =>
-  thing.kind in OBSTACLE_ART;
 
 /** An obstacle's dots, in world units. */
 export function obstacleDots(thing: Thing & { kind: ObstacleKind }): Box[] {
@@ -212,12 +253,12 @@ function touches(dots: readonly Box[], thing: Thing & { kind: ObstacleKind }) {
 }
 
 /** The speed the run is building up to, before any bump. */
-export const cruise = (state: RunState) =>
-  Math.min(RUN.speed.max, RUN.speed.start + RUN.speed.gain * state.t);
+export const cruise = ({ tune, t }: RunState) =>
+  Math.min(tune.max, tune.start + tune.gain * t);
 
 /** How much of the cruising speed is left after a bump (1 = all of it). */
-export function bumpPace(since: number) {
-  const { slow, hold, recover } = RUN.bump;
+export function bumpPace(since: number, slow = TUNING.slow) {
+  const { hold, recover } = RUN.bump;
   if (since < hold) return slow;
   if (since >= hold + recover) return 1;
   const k = (since - hold) / recover;
@@ -230,15 +271,15 @@ function advance(state: RunState, dt: number) {
   state.t += dt;
   state.speed = over
     ? // Slows to a stop within RUN.stop from top speed.
-      Math.max(0, state.speed - (RUN.speed.max / RUN.stop) * dt)
-    : cruise(state) * bumpPace(state.t - state.hitAt);
+      Math.max(0, state.speed - (state.tune.max / RUN.stop) * dt)
+    : cruise(state) * bumpPace(state.t - state.hitAt, state.tune.slow);
   state.distance += state.speed * dt;
   if (!over) {
     state.score += state.speed * dt * RUN.points.distance;
-    state.energy -= (RUN.energy.drain + RUN.energy.tire * state.t) * dt;
+    state.energy -= (state.tune.drain + state.tune.tire * state.t) * dt;
   }
   if (!onGround(state)) {
-    state.vy += (state.vy < 0 ? RUN.gravity : RUN.fall) * dt;
+    state.vy += (state.vy < 0 ? state.tune.gravity : state.tune.fall) * dt;
     state.y += state.vy * dt;
     if (state.y >= 0) {
       state.y = 0;
@@ -268,12 +309,12 @@ function meet(state: RunState) {
       thing.done = true;
       state.snacks++;
       state.score += RUN.points.snack;
-      state.energy = Math.min(1, state.energy + RUN.energy.snack);
+      state.energy = Math.min(1, state.energy + state.tune.snack);
     } else if (state.t - state.hitAt >= RUN.safe) {
       thing.done = true;
       state.bumps++;
       state.hitAt = state.t;
-      state.energy -= RUN.energy.hit;
+      state.energy -= state.tune.hit;
       // Trips: a little hop off the ground (one more press still jumps).
       if (onGround(state)) {
         state.vy = -RUN.bump.hop;
