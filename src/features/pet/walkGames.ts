@@ -4,8 +4,8 @@
 export const WALK_GAMES = [
   // 지금의 재료 모으기 산책
   { id: "walk", level: 1, ready: true },
-  // 장애물 달리기 (I-077): 열려도 아직 시작할 수 없음
-  { id: "run", level: 2, ready: false },
+  // 장애물 달리기 (I-077)
+  { id: "run", level: 2, ready: true },
 ] as const satisfies readonly { id: string; level: number; ready: boolean }[];
 
 export type WalkGame = (typeof WALK_GAMES)[number];
@@ -33,8 +33,8 @@ const stamp = (grid: Grid, rows: readonly string[], x0: number, y0: number) =>
     }),
   );
 
-// 옆에서 본 까미(오른쪽을 봄): 걷기와 점프
-const KKAMI = [
+// 옆에서 본 까미(오른쪽을 봄): 걷기와 점프. 장애물 달리기(run/runArt)도 이 그림으로 달림
+export const KKAMI = [
   "..........k...",
   ".........kkk..",
   "k........kkkkn",
@@ -55,13 +55,13 @@ const KKAMI_JUMP = [
   ".kkkkkkkkkk...",
   "kk.........kk.",
 ];
-const LEAF = [".L.", "LLL", ".g."];
-const FLOWER = [".F.", "FfF", ".F."];
-const TREE = [".LLL.", "LLLLL", "LgLLL", ".LLL.", "..t..", "..t.."];
-const ROCK = ["..RRR..", ".RRRRR.", "RRRRqRR", "RqRRRRq"];
-const PUDDLE = [".BBBBBB.", "BbBBBBbB"];
-const CLOUD = ["..cccc..", ".cccccc.", "cccccccc"];
-const SMALL_CLOUD = [".ccc.", "ccccc"];
+export const LEAF = [".L.", "LLL", ".g."];
+export const FLOWER = [".F.", "FfF", ".F."];
+export const TREE = [".LLL.", "LLLLL", "LgLLL", ".LLL.", "..t..", "..t.."];
+export const ROCK = ["..RRR..", ".RRRRR.", "RRRRqRR", "RqRRRRq"];
+export const PUDDLE = [".BBBBBB.", "BbBBBBbB"];
+export const CLOUD = ["..cccc..", ".cccccc.", "cccccccc"];
+export const SMALL_CLOUD = [".ccc.", "ccccc"];
 const SPEED = ["c.c", "...", "c.c"];
 
 /** Sky above, a grass strip, the path, grass below; specks on the path. */

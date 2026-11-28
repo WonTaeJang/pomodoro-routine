@@ -19,8 +19,7 @@ describe("산책 놀이 (I-076)", () => {
   it("잠김 · 준비 중 · 시작 가능", () => {
     expect(gameState(walk, 1)).toBe("ready");
     expect(gameState(run, 1)).toBe("locked");
-    // 장애물 달리기(I-077)는 열려도 아직 만드는 중
-    expect(gameState(run, 5)).toBe("soon");
+    expect(gameState(run, 2)).toBe("ready");
   });
 
   it("카드 그림은 42×26칸이고 정한 색만 씀", () => {

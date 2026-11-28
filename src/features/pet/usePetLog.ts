@@ -16,6 +16,9 @@ export type PetLogEvent =
   | { kind: "found" | "skipped"; item: ItemId }
   | { kind: "level"; level: number }
   | { kind: "walkLimit" | "snackLimit"; count: number }
+  /** The obstacle run (I-077): off, and how it went. */
+  | { kind: "runOut" }
+  | { kind: "run"; score: number; record: boolean }
   | { kind: "craft"; furniture: FurnitureId }
   | { kind: "place"; slot: Slot; look: LookId }
   | { kind: "set"; set: SetId };

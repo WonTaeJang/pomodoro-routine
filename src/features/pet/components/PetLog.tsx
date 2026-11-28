@@ -34,6 +34,8 @@ function EntryIcon({ entry }: { entry: PetLogEntry }) {
       return <StatusIcon status="snacking" />;
     case "walkOut":
     case "walkLimit":
+    case "runOut":
+    case "run":
       return <StatusIcon status="walk" />;
     case "home":
       return <MapIcon stop="home" />;
@@ -86,6 +88,10 @@ function EntryText({ entry }: { entry: PetLogEntry }) {
       return t("log.levelHeart", { level: entry.level });
     case "walkLimit":
       return t("log.walkLimit", { count: entry.count });
+    case "run":
+      return t(entry.record ? "log.runRecord" : "log.run", {
+        count: entry.score,
+      });
     case "snackLimit":
       return t("log.snackLimit", { count: entry.count });
     case "craft":

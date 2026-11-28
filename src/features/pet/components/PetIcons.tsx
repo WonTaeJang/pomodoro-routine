@@ -1,6 +1,7 @@
 import type { EditionId, Material, Slot } from "../furniture";
 import type { ItemId } from "../items";
 import type { DailyBox } from "../profile";
+import { KKAMI_POSES } from "../run/runArt";
 import { WALK_GAME_COLORS, walkGameArt, type WalkGameId } from "../walkGames";
 
 // 돌봄 기계의 도트 아이콘. 한 글자가 한 칸이고 '.'은 비워 둡니다.
@@ -485,6 +486,17 @@ export function WalkerIcon() {
 
 export function StatusIcon({ status }: { status: PetStatusIcon }) {
   return <PixelIcon art={STATUS[status]} />;
+}
+
+/** The energy bar's bone in the run (I-077). */
+export function EnergyIcon() {
+  return <PixelIcon art={BONE} size={12} />;
+}
+
+/** The run's result card: the small Kkami sitting, worn out (I-077). */
+export function RunTiredIcon({ size = 66 }: { size?: number }) {
+  const { rows, colors } = KKAMI_POSES.tired;
+  return <PixelIcon art={{ rows: [...rows], colors }} size={size} />;
 }
 
 // 궁전 에디션 본체 윗변에 앉는 왕관: 본체 금테(_device.scss의 $palace-gold)와

@@ -33,6 +33,8 @@ import { PetSnowBox } from "./PetSnowBox";
 import { DeviceSleigh } from "./PetSleigh";
 import { WalkMenu, WalkMenuPads, WalkMenuPick } from "./PetWalkMenu";
 import { useWalkMenu } from "../useWalkMenu";
+import { PetRunScreen, RunHudBar, RunPads } from "./PetRun";
+import { usePetRun } from "../usePetRun";
 import { PetPad } from "./PetPad";
 import { PetSpeechBubble } from "./PetSpeechBubble";
 import { DecoratePads, DecoratePick, decorateTag } from "./PetDecorate";
@@ -242,8 +244,14 @@ function PetRoom({ retry }: { retry: () => void }) {
   });
   const trip = outing.trip;
   // Walk games (I-076): the walk key opens a list inside the device first.
+  // The obstacle run (I-077) has its own screen; the walk stays as it was.
+  const run = usePetRun({ addLog });
+  useFocusAfter(run.active, walkButton);
   const level = affinity.progress.level;
-  const menu = useWalkMenu({ level, onStart: () => outing.start() });
+  const menu = useWalkMenu({
+    level,
+    onStart: (game) => (game === "run" ? run.open() : outing.start()),
+  });
   const choosing = menu.index !== null;
   useFocusAfter(choosing, walkButton);
   /** Out of walks, the key still only answers in the log. */
@@ -350,6 +358,11 @@ function PetRoom({ retry }: { retry: () => void }) {
         }),
         notice: true,
       };
+    if (run.active)
+      return {
+        icon: "walk",
+        label: t(run.phase === "paused" ? "run.pauseTitle" : "run.status"),
+      };
     if (walking) return { icon: "walk", label: t("walk.status") };
     if (choosing) return { icon: "walk", label: t("walkMenu.status") };
     if (decorating) return { icon: "decorate", label: t("decorate.status") };
@@ -386,11 +399,15 @@ function PetRoom({ retry }: { retry: () => void }) {
         <div className={styles.bezel}>
           <div className={styles.lcd}>
             <div className={styles.hud} data-notice={hud.notice === true}>
-              <span className={styles.state} role="status">
-                <StatusIcon status={hud.icon} />
-                {hud.label}
-              </span>
-              {walking && trip ? (
+              {run.active ? (
+                <RunHudBar hud={run.hud} status={hud.label} />
+              ) : (
+                <span className={styles.state} role="status">
+                  <StatusIcon status={hud.icon} />
+                  {hud.label}
+                </span>
+              )}
+              {run.active ? null : walking && trip ? (
                 <PetWalkMap progress={trip.progress} item={trip.item} />
               ) : decor.mode ? (
                 <DecoratePick mode={decor.mode} looks={decor.looks} />
@@ -415,7 +432,16 @@ function PetRoom({ retry }: { retry: () => void }) {
                 onShown={() => setShownWalk(homeAt)}
               />
             )}
-            <div className={styles.room} hidden={walkShown}>
+            {run.active && (
+              <PetRunScreen
+                phase={run.phase}
+                result={run.result}
+                item={run.item}
+                bindCanvas={run.bindCanvas}
+                onPress={run.press}
+              />
+            )}
+            <div className={styles.room} hidden={walkShown || run.active}>
               <PetRoomArt preview={decor.preview} decorating={roomDecorating} />
               <PetSpeechBubble
                 text={speech}
@@ -508,7 +534,15 @@ function PetRoom({ retry }: { retry: () => void }) {
           </div>
         </div>
         <div className={styles.pads}>
-          {decor.mode ? (
+          {run.active ? (
+            <RunPads
+              phase={run.phase}
+              onPress={run.press}
+              onPause={run.pause}
+              onBack={run.close}
+              onHome={run.close}
+            />
+          ) : decor.mode ? (
             <DecoratePads
               mode={decor.mode}
               onPrev={decor.prev}

@@ -1,0 +1,255 @@
+@use "device";
+@use "room-layers";
+
+// 장애물 달리기 (I-077): 방과 같은 크기의 화면에 캔버스를 깔고, 안내·쉬기·결과를 위에 얹음.
+// 액정 색은 모드와 관계없이 같음.
+$card: #fbf8ee;
+$card-line: device.$lcd-header;
+$card-shade: device.$lcd-header-shade;
+$energy: #7fb069;
+$energy-low: #e07a5f;
+$hurt: #d0383a;
+
+.run {
+  // Taps jump right away: no double-tap zoom or text selection.
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+}
+.canvas {
+  position: absolute;
+  z-index: room-layers.$dog-layer;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+@mixin card {
+  border-radius: var(--radius-lg);
+  background: $card;
+  box-shadow:
+    inset 0 0 0 2px $card-line,
+    0 3px 0 $card-shade;
+  color: device.$lcd-text;
+}
+
+// 준비: 조작 안내와 까미 옆 말풍선
+.guide {
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  top: var(--space-3);
+  right: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: device.$lcd-text;
+  span {
+    padding: 3px var(--space-2);
+    border-radius: var(--radius-full);
+    background: rgb(251 248 238 / 88%);
+    box-shadow: inset 0 0 0 1.5px $card-line;
+  }
+}
+.bubble {
+  @include card;
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  // Beside Kkami's head (he stands at the left on the path).
+  top: 40%;
+  left: 136px;
+  margin: 0;
+  padding: var(--space-2) var(--space-2-5);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: device.$lcd-text-muted;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    top: 14px;
+    left: -10px;
+    border: 6px solid transparent;
+    border-right-color: $card-line;
+  }
+}
+
+// 쉬기·결과: 화면을 옅게 덮고 가운데 카드
+.dim {
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: rgb(242 239 224 / 60%);
+  cursor: default;
+}
+.panel {
+  @include card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  text-align: center;
+  strong {
+    font-size: 16px;
+  }
+  span {
+    font-size: 12px;
+    color: device.$lcd-text-muted;
+  }
+}
+.card {
+  @include card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  width: min(100%, 288px);
+  padding: var(--space-3) var(--space-3-5);
+}
+.cardTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.score {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.record {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  animation: record-pop 0.5s ease-out;
+}
+@keyframes record-pop {
+  from {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1-5);
+  width: 100%;
+  margin: 2px 0 0;
+  div {
+    padding: 5px var(--space-1);
+    border-radius: var(--radius-md);
+    background: device.$lcd-wall;
+    text-align: center;
+  }
+  dt {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: device.$lcd-text-muted;
+  }
+  dd {
+    margin: 1px 0 0;
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.found {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding-top: var(--space-1-5);
+  border-top: 2px dashed $card-line;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+// 헤더 오른쪽: 힘(뼈다귀 게이지)과 점수
+.hud {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.energy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+.bar {
+  position: relative;
+  width: 96px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: $card-line;
+  box-shadow: inset 0 0 0 2px $card-shade;
+  i {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    max-width: calc(100% - 4px);
+    border-radius: 1px;
+    background: $energy;
+    transition: width 0.1s linear;
+  }
+  &[data-low="true"] i {
+    background: $energy-low;
+  }
+  &[data-hurt="true"] {
+    box-shadow: inset 0 0 0 2px $hurt;
+  }
+}
+.hudScore {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  small {
+    margin-left: 2px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record {
+    animation: none;
+  }
+  .bar i {
+    transition: none;
+  }
+}
