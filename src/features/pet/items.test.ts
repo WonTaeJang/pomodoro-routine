@@ -9,6 +9,7 @@ import {
   ITEMS,
   pickItem,
   STAR_PIECE,
+  NOTE,
   totalItems,
 } from "./items";
 import {
@@ -202,6 +203,14 @@ describe("하루 산책 횟수", () => {
     expect(isItemCounts({ star: 2, leaf: 1 })).toBe(true);
     for (let i = 0; i < 200; i++)
       expect(pickItem(() => i / 200)).not.toBe(STAR_PIECE);
+  });
+
+  it("음표도 재료지만 산책에서는 나오지 않음 (I-078)", () => {
+    expect(isItemId(NOTE)).toBe(true);
+    expect(isWalkItemId(NOTE)).toBe(false);
+    expect(isItemCounts({ note: 1, star: 2 })).toBe(true);
+    for (let i = 0; i < 200; i++)
+      expect(pickItem(() => i / 200)).not.toBe(NOTE);
   });
 });
 

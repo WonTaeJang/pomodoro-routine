@@ -1,0 +1,423 @@
+@use "sass:list";
+@use "../../../styles/mixins";
+@use "../../../styles/breakpoints" as bp;
+
+// 댄스 스텝 테스트 (개발 전용). 게임 화면은 본체 액정과 같은 크기·색.
+$page-width: 1080px;
+$stage-width: 332px;
+$stage-height: 316px;
+$lcd-wall: #f2efe0;
+$lcd-header: #e6dcc5;
+$lcd-header-shade: #c9b998;
+$lcd-text: #5e5246;
+
+.page {
+  @include mixins.stack(var(--space-10));
+  max-width: $page-width;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-20);
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.copied {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+.lead,
+.note {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.h2 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+// 플레이 테스트: 넓은 화면에선 게임 | 조절판
+.play {
+  display: grid;
+  gap: var(--space-6);
+  @include bp.up(md) {
+    grid-template-columns: $stage-width + 16px 1fr;
+    align-items: start;
+  }
+}
+.playMain {
+  @include mixins.stack(var(--space-4));
+}
+.screen {
+  overflow: hidden;
+  width: min(100%, $stage-width);
+  border-radius: var(--radius-lg);
+  background: $lcd-wall;
+  box-shadow:
+    0 0 0 6px #2f2c35,
+    0 0 0 8px #4a4652;
+  margin: 8px;
+}
+.hud {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: $lcd-wall;
+  box-shadow: inset 0 -3px 0 $lcd-header-shade;
+  color: $lcd-text;
+}
+.health {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 var(--space-2);
+}
+.heart {
+  color: #e2626f;
+  font-size: var(--font-size-sm);
+  line-height: 1;
+}
+// 체력 막대: 가득이면 초록, 반 아래 노랑, 4분의 1 아래 빨강
+.bar {
+  position: relative;
+  display: block;
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: $lcd-header;
+  box-shadow: inset 0 0 0 2px $lcd-header-shade;
+  i {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    max-width: calc(100% - 4px);
+    border-radius: 1px;
+    background: #7fb069;
+    transition:
+      width 0.2s ease-out,
+      background-color 0.2s;
+
+    @include mixins.reduced-motion {
+      transition: none;
+    }
+  }
+  &[data-level="mid"] i {
+    background: #e6b84a;
+  }
+  &[data-level="low"] i {
+    background: #e2626f;
+  }
+}
+// 곡 진행: HUD 아래쪽 얇은 줄
+.progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  i {
+    display: block;
+    height: 100%;
+    background: rgb(94 82 70 / 45%);
+  }
+}
+.score {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.stageBox {
+  position: relative;
+  // Taps jump right away: no double-tap zoom or text selection.
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+}
+.stageNote {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px var(--space-2-5);
+  border-radius: var(--radius-full);
+  background: rgb(251 248 238 / 90%);
+  box-shadow: inset 0 0 0 1.5px $lcd-header;
+  color: $lcd-text;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+.stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 332 / 316;
+  image-rendering: pixelated;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.switches {
+  @include mixins.stack(var(--space-3));
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2-5);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-hover);
+    font-size: var(--font-size-sm);
+  }
+  dt {
+    color: var(--color-text-muted);
+  }
+  dd {
+    margin: 0;
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// 조절판
+.tuning {
+  @include mixins.stack(var(--space-5));
+}
+.tuningHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.group {
+  @include mixins.stack(var(--space-3));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  legend {
+    margin-bottom: var(--space-2);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+.derived {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-faint);
+  font-size: var(--font-size-sm);
+}
+
+// 도감과 동작
+.block {
+  @include mixins.stack(var(--space-4));
+}
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.poses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.pose {
+  @include mixins.stack(var(--space-1-5));
+  margin: 0;
+  figcaption {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+  }
+}
+.poseArt {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  image-rendering: pixelated;
+}
+
+// 곡 이름
+.songName {
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+// 화살표 버튼 넷: 게임기 버튼 색
+$pad-colors: (
+  0: (
+    #f6d3d3,
+    #c96878,
+  ),
+  1: (
+    #f8e2b0,
+    #b8862a,
+  ),
+  2: (
+    #d6ebd2,
+    #4a8f4e,
+  ),
+  3: (
+    #d6e3f3,
+    #4f78b8,
+  ),
+);
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  width: min(100%, $stage-width + 16px);
+}
+.pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  small {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: normal;
+  }
+  @each $lane, $c in $pad-colors {
+    &[data-lane="#{$lane}"] .key {
+      background: list.nth($c, 1);
+      box-shadow: inset
+        0 -4px
+        0
+        color-mix(in srgb, list.nth($c, 2) 45%, transparent);
+    }
+  }
+  &:active .key {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}
+.key {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.side {
+  @include mixins.stack(var(--space-4));
+}
+.calib {
+  @include mixins.stack(var(--space-2));
+}
+.beatDot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffcf4d;
+  animation: beat-flash 0.3s ease-out;
+}
+@keyframes beat-flash {
+  from {
+    transform: scale(1.6);
+  }
+}
+.logCard {
+  @include mixins.stack(var(--space-2));
+}
+.log {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  li {
+    display: grid;
+    grid-template-columns: 1.5em 6em 1fr;
+    gap: var(--space-2);
+  }
+  [data-judgement="perfect"] b {
+    color: #b8862a;
+  }
+  [data-judgement="good"] b {
+    color: #4f78b8;
+  }
+  [data-judgement="miss"] b,
+  [data-judgement="hold"] b {
+    color: var(--color-text-muted);
+  }
+}
+
+// 곡 고르기: 곡이 많아 줄바꿈되는 칩
+.songs {
+  @include mixins.stack(var(--space-2));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.songsLabel {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.songList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.songChip {
+  @include mixins.focus-ring;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-accent-border);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-weight: var(--font-weight-bold);
+  }
+}
+.random {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

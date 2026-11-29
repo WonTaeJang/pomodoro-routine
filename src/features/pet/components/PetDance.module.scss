@@ -1,0 +1,161 @@
+@use "sass:list";
+@use "device";
+@use "room-layers";
+
+// 댄스 스텝 (I-078): 장애물 달리기 화면(PetRun.module.scss)의 카드·쉬기·결과를 함께 쓰고,
+// 여기엔 댄스만의 것: 일시정지 Ⅱ, 준비 안내, 결과의 까미, 체력 막대, 화살표 버튼.
+$health: #7fb069;
+$health-mid: #e6b84a;
+$health-low: #e2626f;
+// Each lane's key: face and edge (the same colours as the arrows on screen).
+$lanes: (
+  0: (
+    #f4b6bf,
+    #c98894,
+  ),
+  1: (
+    #f6d27a,
+    #c9a24e,
+  ),
+  2: (
+    #9fd39a,
+    #6fa56b,
+  ),
+  3: (
+    #a9c8ee,
+    #7b9cc6,
+  ),
+);
+
+.dance {
+  // Keys answer right away: no zoom or selection on fast taps.
+  cursor: default;
+}
+
+// 춤추는 동안 화면 왼쪽 위: 잠깐 쉬기
+.pause {
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgb(251 248 238 / 85%);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 25%);
+  color: device.$lcd-text;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+// 준비: 무대 위 안내와 곡 이름 말풍선
+.guide {
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  top: 22px;
+  left: var(--space-2);
+  max-width: 44%;
+  margin: 0;
+  padding: 5px var(--space-2);
+  border-radius: var(--radius-md);
+  background: rgb(251 248 238 / 90%);
+  color: device.$lcd-text;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.bubble {
+  top: auto;
+  bottom: var(--space-5);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  font-size: 15px;
+  &::before {
+    content: none;
+  }
+}
+
+// 결과 카드의 까미
+.kkami {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+// 헤더: 체력(하트와 막대)과 점수
+.hud {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+.heart {
+  color: $health-low;
+  font-size: 16px;
+  line-height: 1;
+}
+.bar {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: device.$lcd-header;
+  box-shadow: inset 0 0 0 2px device.$lcd-header-shade;
+  i {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    max-width: calc(100% - 4px);
+    border-radius: 1px;
+    background: $health;
+    transition:
+      width 0.2s ease-out,
+      background-color 0.2s;
+  }
+  &[data-level="mid"] i {
+    background: $health-mid;
+  }
+  &[data-level="low"] i {
+    background: $health-low;
+  }
+}
+.score {
+  margin-left: var(--space-1);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// 곡이 도는 동안의 버튼 넷: 화면의 화살표 색
+.arrowPad {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  @each $lane, $colors in $lanes {
+    &[data-lane="#{$lane}"] {
+      --key-face: #{list.nth($colors, 1)};
+      --key-edge: #{list.nth($colors, 2)};
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i {
+    transition: none;
+  }
+}

@@ -521,10 +521,15 @@ describe("가구 저장 형식", () => {
     expect(decodePet(encode(7, pet))).toEqual(pet);
   });
 
-  it("v17 이상은 새 버전이라 건드리지 않음", () => {
-    expect(() => decodePet(encode(17, withItems({ leaf: 1 })))).toThrow(
+  it("v18 이상은 새 버전이라 건드리지 않음", () => {
+    expect(() => decodePet(encode(18, withItems({ leaf: 1 })))).toThrow(
       PetStorageError,
     );
+  });
+
+  it("v17은 댄스 스텝의 음표를 재료로 읽음 (I-078)", () => {
+    const pet = withItems({ note: 1, leaf: 2 });
+    expect(decodePet(encode(17, pet))).toEqual(pet);
   });
 
   it("v16은 별빛 천문대 조각을 만들고 놓은 채로 저장·복원 (I-082)", () => {

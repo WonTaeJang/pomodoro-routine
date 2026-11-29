@@ -155,7 +155,7 @@ import { PawIcon } from "@/components/icons";
 
 ## 미리보기
 
-`npm run dev` 실행 후 http://localhost:3000/dev/components 에서 모든 공통 컴포넌트, 아이콘, 다크 모드, 모드별 색을 확인할 수 있습니다. 장애물 달리기는 http://localhost:3000/dev/run 에서 값을 조절하며 달려 보고 장애물·까미 그림을 확인합니다. 배포 환경에서는 둘 다 열리지 않습니다.
+`npm run dev` 실행 후 http://localhost:3000/dev 에 개발자 페이지가 모여 있고, 위쪽 막대로 페이지끼리 오갑니다(새 테스트 페이지는 `src/app/dev/devPages.ts`에 추가). http://localhost:3000/dev/components 에서 모든 공통 컴포넌트, 아이콘, 다크 모드, 모드별 색을 확인할 수 있습니다. 장애물 달리기는 http://localhost:3000/dev/run 에서 값을 조절하며 달려 보고 장애물·까미 그림을 확인합니다. 댄스 스텝(리듬 게임)은 http://localhost:3000/dev/dance 에서 곡을 돌려 보며 판정 폭·화살표 속도·지연 보정을 조절하고 까미 동작을 확인합니다. 배포 환경에서는 모두 열리지 않습니다.
 
 ## 변경 이력
 

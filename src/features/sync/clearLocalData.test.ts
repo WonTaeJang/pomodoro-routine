@@ -43,6 +43,8 @@ describe("로그아웃할 때 지우기", () => {
     localStorage.setItem(STORAGE_KEYS.theme, "dark");
     localStorage.setItem(STORAGE_KEYS.stampsSeen, "3");
     localStorage.setItem(STORAGE_KEYS.runBest, "740");
+    localStorage.setItem(STORAGE_KEYS.danceBest, '{"cancan":1200}');
+    localStorage.setItem(STORAGE_KEYS.danceRecent, '["cancan"]');
 
     clearLocalAccountData();
     // 까미 기록은 다른 탭과 잠금을 나눠 쓰므로 순서대로 지워짐: 뒤에 넣은 일을 기다림
@@ -58,6 +60,8 @@ describe("로그아웃할 때 지우기", () => {
     expect(localStorage.getItem(STORAGE_KEYS.pet)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.stampsSeen)).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.runBest)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.danceBest)).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.danceRecent)).toBeNull();
     expect(petStore.getState().pet).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe("dark");
   });

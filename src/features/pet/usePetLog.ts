@@ -21,6 +21,10 @@ export type PetLogEvent =
   | { kind: "run"; score: number; record: boolean }
   /** The walk finds its stars brought (I-081). */
   | { kind: "runBonus"; stars: number; items: readonly WalkItemId[] }
+  /** The dance step (I-078): off with a song, how it went, what health left brought. */
+  | { kind: "danceOut"; song: string }
+  | { kind: "dance"; score: number; record: boolean }
+  | { kind: "danceBonus"; health: number; items: readonly WalkItemId[] }
   | { kind: "craft"; furniture: FurnitureId }
   | { kind: "place"; slot: Slot; look: LookId }
   | { kind: "set"; set: SetId };

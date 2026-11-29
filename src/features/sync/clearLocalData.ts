@@ -3,6 +3,7 @@ import { useTasksStore } from "@/features/tasks/store";
 import { useTimerStore } from "@/features/timer/store";
 import { clearStampsSeen } from "@/features/pet/stamps";
 import { clearBest } from "@/features/pet/run/runBest";
+import { clearDanceMemory } from "@/features/pet/dance/danceBest";
 import { petStore } from "@/features/pet/store";
 import { clearSyncMemory } from "./memory";
 
@@ -20,5 +21,6 @@ export function clearLocalAccountData() {
   void petStore.getState().clear();
   clearStampsSeen();
   clearBest();
+  clearDanceMemory();
   clearSyncMemory();
 }

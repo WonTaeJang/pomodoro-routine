@@ -6,6 +6,8 @@ export const WALK_GAMES = [
   { id: "walk", level: 1, ready: true },
   // 장애물 달리기 (I-077)
   { id: "run", level: 2, ready: true },
+  // 댄스 스텝 (I-078)
+  { id: "dance", level: 3, ready: true },
 ] as const satisfies readonly { id: string; level: number; ready: boolean }[];
 
 export type WalkGame = (typeof WALK_GAMES)[number];
@@ -77,6 +79,34 @@ function park(): Grid {
   return grid;
 }
 
+// 댄스 스텝 카드: 막이 걸린 보라 무대, 조명 아래 폴짝 뛰는 까미, 떠다니는 음표와 관객
+const NOTE_MARK = ["..##", "..#.", ".##.", "##.."];
+const FAN = ["A.A", "eAe"];
+function stage(): Grid {
+  const grid = Array.from({ length: H }, (_, y) =>
+    Array.from({ length: W }, (_, x): string =>
+      y < 3
+        ? x % 4 < 2
+          ? "U"
+          : "u"
+        : y < 19
+          ? y < 11
+            ? "V"
+            : "v"
+          : y < 22
+            ? (x >> 2) % 3 === 0
+              ? "Y"
+              : "D"
+            : "Q",
+    ),
+  );
+  // The spotlight widens down to the floor.
+  for (let y = 3; y < 19; y++)
+    for (let x = 0; x < W; x++)
+      if (Math.abs(x - 21) < 3 + (y - 3) * 0.55) grid[y][x] = "l";
+  return grid;
+}
+
 export const WALK_GAME_COLORS = {
   k: "#2b2320",
   n: "#1a1412",
@@ -97,10 +127,47 @@ export const WALK_GAME_COLORS = {
   q: "#7d776d",
   B: "#6aa9d8",
   b: "#4f8ac0",
+  // The dance stage
+  U: "#d04a5e",
+  u: "#b8324a",
+  V: "#3c2f6e",
+  v: "#4f3d86",
+  l: "#64519a",
+  Y: "#f6d27a",
+  D: "#4a3a7c",
+  Q: "#2a2050",
+  A: "#4a3d80",
+  e: "#fff3c4",
+  N: "#9fd39a",
+  M: "#f4b6bf",
 };
 
 /** A game's picture on its card: Kkami out on the park path. */
 export function walkGameArt(id: WalkGameId): string[] {
+  if (id === "dance") {
+    const grid = stage();
+    stamp(grid, KKAMI_JUMP, 14, 9);
+    stamp(
+      grid,
+      NOTE_MARK.map((r) => r.replaceAll("#", "Y")),
+      5,
+      6,
+    );
+    stamp(
+      grid,
+      NOTE_MARK.map((r) => r.replaceAll("#", "N")),
+      33,
+      5,
+    );
+    stamp(
+      grid,
+      NOTE_MARK.map((r) => r.replaceAll("#", "M")),
+      36,
+      12,
+    );
+    for (let x = 3; x < W - 2; x += 7) stamp(grid, FAN, x, 23);
+    return grid.map((row) => row.join(""));
+  }
   const grid = park();
   if (id === "walk") {
     stamp(grid, KKAMI, 12, 12);

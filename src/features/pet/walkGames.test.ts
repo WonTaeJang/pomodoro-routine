@@ -8,7 +8,7 @@ import {
 } from "./walkGames";
 
 describe("산책 놀이 (I-076)", () => {
-  const [walk, run] = WALK_GAMES;
+  const [walk, run, dance] = WALK_GAMES;
 
   it("n번째 놀이는 친밀도 Lv.n에 열림", () => {
     WALK_GAMES.forEach((game, i) => expect(game.level).toBe(i + 1));
@@ -20,6 +20,10 @@ describe("산책 놀이 (I-076)", () => {
     expect(gameState(walk, 1)).toBe("ready");
     expect(gameState(run, 1)).toBe("locked");
     expect(gameState(run, 2)).toBe("ready");
+    // 댄스 스텝 (I-078): Lv.3
+    expect(dance.id).toBe("dance");
+    expect(gameState(dance, 2)).toBe("locked");
+    expect(gameState(dance, 3)).toBe("ready");
   });
 
   it("카드 그림은 42×26칸이고 정한 색만 씀", () => {

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { setById } from "../furniture";
 import { countEach, type WalkItemId } from "../items";
+import type { ClassicId } from "../dance/danceSongs";
 import type { PetLogEntry } from "../usePetLog";
 import {
   HeartItemIcon,
@@ -37,6 +38,8 @@ function EntryIcon({ entry }: { entry: PetLogEntry }) {
     case "walkLimit":
     case "runOut":
     case "run":
+    case "danceOut":
+    case "dance":
       return <StatusIcon status="walk" />;
     case "home":
       return <MapIcon stop="home" />;
@@ -44,6 +47,7 @@ function EntryIcon({ entry }: { entry: PetLogEntry }) {
     case "skipped":
       return <ItemIcon item={entry.item} size={12} />;
     case "runBonus":
+    case "danceBonus":
       return <ItemIcon item={entry.items[0]} size={12} />;
     case "level":
       return <HeartItemIcon size={11} />;
@@ -106,6 +110,19 @@ function EntryText({ entry }: { entry: PetLogEntry }) {
     case "runBonus":
       return t("log.runBonus", {
         count: entry.stars,
+        items: findsText(entry.items),
+      });
+    case "danceOut":
+      return t("log.danceOut", {
+        title: t(`dance.songs.${entry.song as ClassicId}`),
+      });
+    case "dance":
+      return t(entry.record ? "log.danceRecord" : "log.dance", {
+        count: entry.score,
+      });
+    case "danceBonus":
+      return t("log.danceBonus", {
+        percent: entry.health,
         items: findsText(entry.items),
       });
     case "snackLimit":

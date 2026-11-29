@@ -15,7 +15,12 @@ export type WalkItemId = (typeof ITEMS)[number]["id"];
  * walk find. Never found on a plain walk; what it makes is decided later.
  */
 export const STAR_PIECE = "star";
-export type ItemId = WalkItemId | typeof STAR_PIECE;
+/**
+ * The note (I-078): every dance step brings one home in place of a walk find.
+ * Never found on a plain walk.
+ */
+export const NOTE = "note";
+export type ItemId = WalkItemId | typeof STAR_PIECE | typeof NOTE;
 export type ItemCounts = Partial<Record<ItemId, number>>;
 
 const TOTAL_WEIGHT = ITEMS.reduce((sum, item) => sum + item.weight, 0);
@@ -37,7 +42,7 @@ export function isWalkItemId(value: unknown): value is WalkItemId {
 }
 
 export function isItemId(value: unknown): value is ItemId {
-  return value === STAR_PIECE || isWalkItemId(value);
+  return value === STAR_PIECE || value === NOTE || isWalkItemId(value);
 }
 
 /** Pick one item by weight. `random` returns [0, 1) like Math.random. */

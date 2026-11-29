@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { pickItem, STAR_PIECE, type ItemId, type WalkItemId } from "./items";
-import { petStore } from "./store";
+import { STAR_PIECE } from "./items";
 import type { PetLogEvent } from "./usePetLog";
+import { useGameFinds } from "./useGameFinds";
 import { useRunGame } from "./run/useRunGame";
 
 /**
@@ -20,32 +19,26 @@ export function usePetRun({
 }: {
   addLog: (event: PetLogEvent) => void;
 }) {
-  const [out, setOut] = useState(false);
-  const [bonus, setBonus] = useState<readonly WalkItemId[]>([]);
+  const finds = useGameFinds(STAR_PIECE);
   const game = useRunGame({
     onGo: () => {
-      setOut(true);
-      void petStore.getState().recordWalk(STAR_PIECE);
+      finds.go();
       addLog({ kind: "runOut" });
     },
     onResult: ({ score, record, stars }) => {
-      const finds = Array.from({ length: stars }, () => pickItem());
-      setBonus(finds);
-      if (finds.length > 0) void petStore.getState().recordFinds(finds);
+      const items = finds.bring(stars);
       addLog({ kind: "run", score, record });
-      if (out) addLog({ kind: "found", item: STAR_PIECE });
-      if (finds.length > 0) addLog({ kind: "runBonus", stars, items: finds });
+      if (finds.out) addLog({ kind: "found", item: STAR_PIECE });
+      if (items.length > 0) addLog({ kind: "runBonus", stars, items });
     },
   });
-  const item: ItemId | null = out ? STAR_PIECE : null;
   return {
     ...game,
     active: game.round !== null,
-    item,
-    bonus,
+    item: finds.item,
+    bonus: finds.bonus,
     open: () => {
-      setOut(false);
-      setBonus([]);
+      finds.reset();
       game.open();
     },
   };

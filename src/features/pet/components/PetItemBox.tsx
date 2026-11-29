@@ -11,7 +11,7 @@ import {
   VisuallyHidden,
 } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import { ITEMS, STAR_PIECE } from "../items";
+import { ITEMS, NOTE, STAR_PIECE } from "../items";
 import {
   recipesFor,
   isSeasonal,
@@ -183,6 +183,7 @@ function MaterialsTab({
   const t = useTranslations("pet.items");
   const heartsEarned = levelHearts(pet.affinity.points) > 0;
   const starFound = (pet.items[STAR_PIECE] ?? 0) > 0;
+  const noteFound = (pet.items[NOTE] ?? 0) > 0;
   return (
     <ul className={styles.grid}>
       {ITEMS.map(({ id }) => {
@@ -206,6 +207,15 @@ function MaterialsTab({
             : t("starLocked")
         }
         found={starFound}
+      />
+      {/* 댄스 스텝마다 하나 (I-078). 얻는 곳을 알 수 있게 이름은 처음부터 보임 */}
+      <BoxSlot
+        icon={<ItemIcon item={NOTE} size={30} unknown={!noteFound} />}
+        name={t("note.name")}
+        count={
+          noteFound ? t("count", { count: left[NOTE] ?? 0 }) : t("noteLocked")
+        }
+        found={noteFound}
       />
       <BoxSlot
         icon={<HeartItemIcon size={23} unknown={!heartsEarned} />}

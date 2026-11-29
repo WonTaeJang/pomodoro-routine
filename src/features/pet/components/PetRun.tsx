@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent, type Ref } from "react";
 import { useTranslations } from "use-intl";
 import { VisuallyHidden } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import { countEach, STAR_PIECE, type ItemId, type WalkItemId } from "../items";
+import { countEach, type ItemId, type WalkItemId } from "../items";
 import { STAMPS_PER_STAGE } from "../run/runGame";
 import { STAGES, type StageId } from "../run/runStages";
 import type { RunHud, RunPhase, RunResult } from "../run/useRunGame";
@@ -142,21 +142,66 @@ function RunProgress({ hud }: { hud: RunHud }) {
   );
 }
 
-/** The star piece first, then each walk find once with how many. */
-const broughtHome = (item: ItemId | null, bonus: readonly WalkItemId[]) =>
-  countEach<ItemId>(item ? [item, ...bonus] : bonus);
-
-/** One star for each stage's paw stamp found. */
-function RunStars({ count, total }: { count: number; total: number }) {
-  const t = useTranslations("pet.run");
+/** A row of stars on a result card, `count` of `total` lit (read out as `label`). */
+export function CardStars({
+  count,
+  total,
+  label,
+}: {
+  count: number;
+  total: number;
+  label: string;
+}) {
   return (
-    <p className={styles.stars} aria-label={t("stars", { count, total })}>
+    <p className={styles.stars} aria-label={label}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} data-on={i < count} aria-hidden="true">
           ★
         </span>
       ))}
     </p>
+  );
+}
+
+/**
+ * What a walk game brought home (I-081), under a dashed line: the game's own
+ * item first (the star piece or the note, in its colour), then each walk find
+ * once with how many.
+ */
+export function GameRewards({
+  item,
+  bonus,
+}: {
+  item: ItemId | null;
+  bonus: readonly WalkItemId[];
+}) {
+  const t = useTranslations("pet");
+  const rewards = countEach<ItemId>(item ? [item, ...bonus] : bonus);
+  if (rewards.length === 0) return null;
+  return (
+    <div className={styles.rewards}>
+      <h3 className={styles.rewardsTitle}>{t("run.brought")}</h3>
+      <ul className={styles.tiles}>
+        {rewards.map(([kind, count]) => (
+          <li
+            key={kind}
+            className={styles.tile}
+            data-item={kind}
+            aria-label={t("run.itemCount", {
+              name: t(`items.${kind}.name`),
+              count,
+            })}
+          >
+            <ItemIcon item={kind} size={22} />
+            {count > 1 && (
+              <b className={styles.tileCount} aria-hidden="true">
+                ×{count}
+              </b>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -170,13 +215,19 @@ function RunResultCard({
   bonus: readonly WalkItemId[];
 }) {
   const t = useTranslations("pet");
-  const rewards = broughtHome(item, bonus);
   return (
     <section className={styles.card} aria-labelledby="run-result-title">
       <h2 id="run-result-title" className={styles.cardTitle}>
         {t(result.cleared ? "run.clearedTitle" : "run.resultTitle")}
       </h2>
-      <RunStars count={result.stars} total={result.starsTotal} />
+      <CardStars
+        count={result.stars}
+        total={result.starsTotal}
+        label={t("run.stars", {
+          count: result.stars,
+          total: result.starsTotal,
+        })}
+      />
       <div className={styles.cardTop}>
         <RunTiredIcon />
         <div>
@@ -210,31 +261,7 @@ function RunResultCard({
         </div>
       </dl>
       {/* What Kkami brought: the star piece, then a walk find per star (I-081). */}
-      {rewards.length > 0 && (
-        <div className={styles.rewards}>
-          <h3 className={styles.rewardsTitle}>{t("run.brought")}</h3>
-          <ul className={styles.tiles}>
-            {rewards.map(([kind, count]) => (
-              <li
-                key={kind}
-                className={styles.tile}
-                data-star={kind === STAR_PIECE || undefined}
-                aria-label={t("run.itemCount", {
-                  name: t(`items.${kind}.name`),
-                  count,
-                })}
-              >
-                <ItemIcon item={kind} size={22} />
-                {count > 1 && (
-                  <b className={styles.tileCount} aria-hidden="true">
-                    ×{count}
-                  </b>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <GameRewards item={item} bonus={bonus} />
     </section>
   );
 }

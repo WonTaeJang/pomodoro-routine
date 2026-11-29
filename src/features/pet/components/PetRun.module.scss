@@ -284,7 +284,7 @@ $hurt: #d0383a;
   }
 }
 // 가지고 온 것 (I-081, 시안 B): 아이템 상자 같은 칸에 아이콘, 여러 개면 개수 뱃지.
-// 별 조각 칸은 노랗게. 별 다섯 개를 다 모아도 한 줄에 들어감.
+// 별 조각 칸은 노랗게, 음표 칸은 보라로. 별 다섯 개를 다 모아도 한 줄에 들어감.
 .rewards {
   display: flex;
   flex-direction: column;
@@ -317,9 +317,14 @@ $hurt: #d0383a;
   height: 34px;
   border-radius: var(--radius-md);
   background: device.$lcd-wall;
-  &[data-star] {
+  // A game's own item: the star piece yellow, the dance step's note purple.
+  &[data-item="star"] {
     background: #fff1c2;
     box-shadow: inset 0 0 0 2px #f2c94c;
+  }
+  &[data-item="note"] {
+    background: #efe8fb;
+    box-shadow: inset 0 0 0 2px #a58be0;
   }
 }
 .tileCount {

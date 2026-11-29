@@ -35,7 +35,9 @@ import { DeviceConstellation } from "./PetStarry";
 import { WalkMenu, WalkMenuPads, WalkMenuPick } from "./PetWalkMenu";
 import { useWalkMenu } from "../useWalkMenu";
 import { PetRunScreen, RunHudBar, RunPads } from "./PetRun";
+import { DanceHudBar, DancePads, PetDanceScreen } from "./PetDance";
 import { usePetRun } from "../usePetRun";
+import { usePetDance } from "../usePetDance";
 import { PetPad } from "./PetPad";
 import { PetSpeechBubble } from "./PetSpeechBubble";
 import { DecoratePads, DecoratePick, decorateTag } from "./PetDecorate";
@@ -251,10 +253,20 @@ function PetRoom({ retry }: { retry: () => void }) {
   // The obstacle run (I-077) has its own screen; the walk stays as it was.
   const run = usePetRun({ addLog });
   useFocusAfter(run.active, walkButton);
+  // The dance step (I-078) too, with its own keys while the song plays.
+  const dance = usePetDance({ addLog });
+  useFocusAfter(dance.active, walkButton);
+  /** A game screen is up instead of the room. */
+  const gameShown = run.active || dance.active;
   const level = affinity.progress.level;
   const menu = useWalkMenu({
     level,
-    onStart: (game) => (game === "run" ? run.open() : outing.start()),
+    onStart: (game) =>
+      game === "run"
+        ? run.open()
+        : game === "dance"
+          ? dance.open()
+          : outing.start(),
   });
   const choosing = menu.index !== null;
   useFocusAfter(choosing, walkButton);
@@ -367,6 +379,13 @@ function PetRoom({ retry }: { retry: () => void }) {
         icon: "walk",
         label: t(run.phase === "paused" ? "run.pauseTitle" : "run.status"),
       };
+    if (dance.active)
+      return {
+        icon: "walk",
+        label: t(
+          dance.phase === "paused" ? "dance.pauseTitle" : "dance.status",
+        ),
+      };
     if (walking) return { icon: "walk", label: t("walk.status") };
     if (choosing) return { icon: "walk", label: t("walkMenu.status") };
     if (decorating) return { icon: "decorate", label: t("decorate.status") };
@@ -405,13 +424,15 @@ function PetRoom({ retry }: { retry: () => void }) {
             <div className={styles.hud} data-notice={hud.notice === true}>
               {run.active ? (
                 <RunHudBar hud={run.hud} status={hud.label} />
+              ) : dance.active ? (
+                <DanceHudBar hud={dance.hud} status={hud.label} />
               ) : (
                 <span className={styles.state} role="status">
                   <StatusIcon status={hud.icon} />
                   {hud.label}
                 </span>
               )}
-              {run.active ? null : walking && trip ? (
+              {gameShown ? null : walking && trip ? (
                 <PetWalkMap progress={trip.progress} item={trip.item} />
               ) : decor.mode ? (
                 <DecoratePick mode={decor.mode} looks={decor.looks} />
@@ -447,7 +468,18 @@ function PetRoom({ retry }: { retry: () => void }) {
                 onPress={run.press}
               />
             )}
-            <div className={styles.room} hidden={walkShown || run.active}>
+            {dance.active && (
+              <PetDanceScreen
+                phase={dance.phase}
+                song={dance.song}
+                result={dance.result}
+                item={dance.item}
+                bonus={dance.bonus}
+                bindCanvas={dance.bindCanvas}
+                onPause={dance.pause}
+              />
+            )}
+            <div className={styles.room} hidden={walkShown || gameShown}>
               <PetRoomArt preview={decor.preview} decorating={roomDecorating} />
               <PetSpeechBubble
                 text={speech}
@@ -547,6 +579,17 @@ function PetRoom({ retry }: { retry: () => void }) {
               onPause={run.pause}
               onBack={run.close}
               onHome={run.close}
+            />
+          ) : dance.active ? (
+            <DancePads
+              phase={dance.phase}
+              onStart={dance.start}
+              onResume={dance.resume}
+              onStop={dance.stop}
+              onBack={dance.close}
+              onHome={dance.close}
+              onDown={dance.press}
+              onUp={dance.release}
             />
           ) : decor.mode ? (
             <DecoratePads

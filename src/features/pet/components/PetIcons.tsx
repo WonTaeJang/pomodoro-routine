@@ -336,6 +336,20 @@ const ITEM_ART = {
     ],
     colors: { "#": "#e0a52a", o: "#f6d264", y: "#fff6cc" },
   },
+  // 음표 (I-078, 시안 A): 무대 보라색 8분음표. 댄스 스텝마다 하나.
+  note: {
+    rows: [
+      "....##..",
+      "....#o#.",
+      "....#.o#",
+      "....#..#",
+      "..###...",
+      ".#oyo#..",
+      ".#ooo#..",
+      "..###...",
+    ],
+    colors: { "#": "#6a4bb0", o: "#a58be0", y: "#e9e0fb" },
+  },
 } satisfies Record<ItemId, Pixels>;
 
 const silhouette = ({ rows, colors }: Pixels): Pixels => ({
@@ -894,6 +908,7 @@ const gameArt = (game: WalkGameId): Pixels => ({
 const WALK_GAME_ART: Record<WalkGameId, Pixels> = {
   walk: gameArt("walk"),
   run: gameArt("run"),
+  dance: gameArt("dance"),
 };
 /** A walk game's picture, 2px per cell. */
 export const WalkGameArt = ({ game }: { game: WalkGameId }) => (

@@ -21,6 +21,9 @@ export const STORAGE_KEYS = {
   stampsSeen: "kkamodoro-stamps-seen",
   /** 장애물 달리기 최고 점수 (src/features/pet/run/runBest.ts) */
   runBest: "kkamodoro-run-best",
+  /** 댄스 스텝 곡마다 최고 점수와 최근에 춘 곡 (src/features/pet/dance/danceBest.ts) */
+  danceBest: "kkamodoro-dance-best",
+  danceRecent: "kkamodoro-dance-recent",
   /** 지금 보여 주는 까미 사진 (src/features/timer/photos/memory.ts) */
   kkamiPhotos: "kkamodoro-kkami-photos",
   /** 데이터가 아니라 탭끼리 정하는 값: 소리와 알림을 낼 탭 (src/lib/soundTab.ts) */
