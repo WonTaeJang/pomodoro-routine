@@ -9,14 +9,21 @@ import {
   jump,
   meters,
   points,
+  progress,
   runFinished,
+  SLOW,
+  stageId,
+  stars,
+  STAMPS_PER_STAGE,
   stepRun,
   stopRun,
   type RunState,
 } from "./runGame";
+import { STAGES, type StageId } from "./runStages";
 
 // 장애물 달리기 한 판을 화면에 돌림: 준비 → 달리기 ⇄ 잠깐 쉬기 → 멈춰 앉기 → 결과.
 // 계산은 runGame, 그리기는 runDraw. 탭이 숨으면 쉬기로 바뀌고 돌아와도 건너뛰지 않음.
+// 단계(I-080)는 멈추지 않고 이어지고, 헤더에는 단계 이름·진행·발자국 도장이 보임.
 
 export type RunPhase = "ready" | "running" | "paused" | "ending" | "result";
 export type RunResult = {
@@ -25,12 +32,52 @@ export type RunResult = {
   kibbles: number;
   best: number;
   record: boolean;
+  /** The stage reached, and whether Kkami got through the goal. */
+  stage: StageId;
+  cleared: boolean;
+  stamps: number;
+  stampsTotal: number;
+  bumps: number;
+  /** 0 to 3 (none without the goal). */
+  stars: number;
 };
-export type RunHud = { energy: number; score: number; hurt: boolean };
+export type RunHud = {
+  energy: number;
+  score: number;
+  hurt: boolean;
+  stage: StageId;
+  /** Stages done so far, with the one under way as a fraction. */
+  progress: number;
+  /** Stamps found in this stage (of STAMPS_PER_STAGE). */
+  stamps: number;
+  /** The tomato timer's time left, 0 to 1 (0: not on). */
+  slow: number;
+  /** Wearing the soft scarf. */
+  scarf: boolean;
+};
 
 /** The bar and score update this often; finer would only re-render more. */
 const HUD_MS = 100;
-const START_HUD: RunHud = { energy: 1, score: 0, hurt: false };
+const START_HUD: RunHud = {
+  energy: 1,
+  score: 0,
+  hurt: false,
+  stage: STAGES[0].id,
+  progress: 0,
+  stamps: 0,
+  slow: 0,
+  scarf: false,
+};
+const hudOf = (state: RunState): RunHud => ({
+  energy: state.energy,
+  score: points(state),
+  hurt: state.t - state.hitAt < 0.5,
+  stage: stageId(state),
+  progress: progress(state),
+  stamps: Math.min(STAMPS_PER_STAGE, state.stageStamps),
+  slow: state.slow / SLOW.time,
+  scarf: state.scarf,
+});
 
 type Events = {
   /** The first jump: the run starts (the walk is used up here). */
@@ -119,6 +166,8 @@ export function useRunGame(events: Events) {
     let last: number | null = null;
     let shown = -1;
     let bumps = game.current?.bumps ?? 0;
+    let stage = game.current?.stage ?? 0;
+    let scarf = game.current?.scarf ?? false;
     const tick = (now: number) => {
       const state = game.current;
       if (!state) return;
@@ -126,18 +175,18 @@ export function useRunGame(events: Events) {
       last = now;
       stepRun(state, ms / 1000);
       paint();
-      // A bump shows on the bar in the same frame, not at the next update.
+      // A bump or a new stage shows in the same frame, not at the next update.
       if (
         Math.floor(state.t * (1000 / HUD_MS)) !== shown ||
-        state.bumps !== bumps
+        state.bumps !== bumps ||
+        state.stage !== stage ||
+        state.scarf !== scarf
       ) {
+        scarf = state.scarf;
         shown = Math.floor(state.t * (1000 / HUD_MS));
         bumps = state.bumps;
-        setHud({
-          energy: state.energy,
-          score: points(state),
-          hurt: state.t - state.hitAt < 0.5,
-        });
+        stage = state.stage;
+        setHud(hudOf(state));
       }
       if (runFinished(state)) {
         const score = points(state);
@@ -149,6 +198,12 @@ export function useRunGame(events: Events) {
           kibbles: state.kibbles,
           best: Math.max(before, score),
           record,
+          stage: stageId(state),
+          cleared: state.cleared,
+          stamps: state.stamps,
+          stampsTotal: STAGES.length * STAMPS_PER_STAGE,
+          bumps: state.bumps,
+          stars: stars(state),
         };
         setResult(done);
         setPhase("result");

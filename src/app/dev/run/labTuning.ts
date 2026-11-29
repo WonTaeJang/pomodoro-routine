@@ -18,7 +18,7 @@ export const TUNE_GROUPS: { title: string; specs: TuneSpec[] }[] = [
     specs: [
       {
         key: "start",
-        label: "출발 속도",
+        label: "1단계 출발 속도",
         scale: 1,
         min: 120,
         max: 420,
@@ -27,7 +27,7 @@ export const TUNE_GROUPS: { title: string; specs: TuneSpec[] }[] = [
       },
       {
         key: "max",
-        label: "최고 속도",
+        label: "1단계 최고 속도",
         scale: 1,
         min: 200,
         max: 560,
@@ -127,21 +127,12 @@ export const TUNE_GROUPS: { title: string; specs: TuneSpec[] }[] = [
       },
       {
         key: "drain",
-        label: "힘이 줄어드는 빠르기",
+        label: "1단계 힘이 줄어드는 빠르기",
         scale: 1000,
         min: 0,
         max: 80,
-        step: 5,
-        unit: "‰/초",
-      },
-      {
-        key: "tire",
-        label: "갈수록 더 빨리 줄어드는 정도",
-        scale: 10000,
-        min: 0,
-        max: 30,
         step: 1,
-        unit: "‱/초²",
+        unit: "‰/초",
       },
     ],
   },

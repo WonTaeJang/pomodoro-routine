@@ -1,13 +1,26 @@
-// 장애물 달리기 코스 (I-077): 짧은 조각을 무작위로 이어 붙여 판마다 새 코스를 만듦.
-// 시드가 같으면 같은 코스. 멀리 갈수록 어려운 조각이 자주 나오되, 억울하지 않게
-// 어려운 조각 뒤엔 쉬운 조각이 오고 장애물 사이는 그때 속도로 넘을 만큼 벌어짐.
+// 장애물 달리기 코스 (I-077, 단계 I-080): 단계마다 그 단계의 짧은 조각을 무작위로 이어
+// 붙임. 시드가 같으면 같은 코스. 단계 안에서 갈수록 어려운 조각이 자주 나오되, 억울하지
+// 않게 어려운 조각 뒤엔 쉬운 조각이 오고 장애물 사이는 그 단계 속도로 넘을 만큼 벌어짐.
+// 먹이·토마토 타이머·발자국 도장은 단계의 정해진 자리에, 끝엔 밥그릇과 문(마지막은 골인).
 import {
   artSize,
   OBSTACLE_ART,
   OVERHEAD,
+  SURFACES,
   type ObstacleKind,
   type TreatKind,
 } from "./runArt";
+import {
+  levelChances,
+  STAGES,
+  type Chunk,
+  type Level,
+  type Stage,
+  type StageId,
+} from "./runStages";
+
+/** On ice Kkami runs this much faster; speed eases in and out at `ease` per second. */
+export const ICE = { boost: 1.35, ease: 4 };
 
 /** Same seed, same numbers in [0, 1): mulberry32. */
 export function seededRandom(seed: number): () => number {
@@ -21,17 +34,17 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-export type Level = 1 | 2 | 3;
-
 /** Something on the path, in world units from the start line. */
 export type Thing = {
   id: number;
   kind: ObstacleKind | TreatKind;
   x: number;
-  /** Treats float this high above the path; obstacles sit on it. */
+  /** Treats float this high above the path; obstacles sit on it (or hang over it). */
   lift: number;
   /** A treat eaten, or an obstacle already bumped into. */
   done: boolean;
+  /** Steam that never stops (the test page measures it at its worst). */
+  steady?: boolean;
 };
 
 /** An obstacle (not a treat). */
@@ -39,150 +52,6 @@ export const isObstacle = (
   thing: Thing,
 ): thing is Thing & { kind: ObstacleKind } => thing.kind in OBSTACLE_ART;
 
-export type Chunk = {
-  id: string;
-  level: Level;
-  length: number;
-  obstacles: readonly { kind: ObstacleKind; at: number }[];
-  /** Rows of biscuits along the path. */
-  lines?: readonly { at: number; count: number }[];
-  snack?: number;
-};
-
-// 쉬움: 장애물 하나 또는 쉬는 구간
-const EASY: readonly Chunk[] = [
-  {
-    id: "rest",
-    level: 1,
-    length: 300,
-    obstacles: [],
-    lines: [{ at: 40, count: 6 }],
-  },
-  { id: "rock", level: 1, length: 320, obstacles: [{ kind: "rock", at: 140 }] },
-  { id: "bush", level: 1, length: 320, obstacles: [{ kind: "bush", at: 140 }] },
-  {
-    id: "puddle",
-    level: 1,
-    length: 340,
-    obstacles: [{ kind: "puddle", at: 140 }],
-  },
-];
-// 보통: 둘 연속이거나 2단 점프가 필요한 벤치
-const NORMAL: readonly Chunk[] = [
-  {
-    id: "rocks",
-    level: 2,
-    length: 560,
-    obstacles: [
-      { kind: "rock", at: 120 },
-      { kind: "rock", at: 380 },
-    ],
-  },
-  {
-    id: "bench",
-    level: 2,
-    length: 440,
-    obstacles: [{ kind: "bench", at: 160 }],
-  },
-  {
-    id: "puddleBush",
-    level: 2,
-    length: 560,
-    obstacles: [
-      { kind: "puddle", at: 120 },
-      { kind: "bush", at: 400 },
-    ],
-  },
-  {
-    id: "bushRock",
-    level: 2,
-    length: 500,
-    obstacles: [
-      { kind: "bush", at: 120 },
-      { kind: "rock", at: 330 },
-    ],
-  },
-  // 2단 점프: 높은 안내판, 넓은 통나무 더미
-  { id: "sign", level: 2, length: 460, obstacles: [{ kind: "sign", at: 160 }] },
-  { id: "logs", level: 2, length: 540, obstacles: [{ kind: "logs", at: 140 }] },
-  // 뛰지 않기: 움직이지 않는 덩굴 아치가 먼저
-  { id: "arch", level: 2, length: 500, obstacles: [{ kind: "arch", at: 160 }] },
-];
-// 어려움: 바짝 붙은 장애물, 벤치 다음 바로 돌
-const HARD: readonly Chunk[] = [
-  {
-    id: "rockClose",
-    level: 3,
-    length: 460,
-    obstacles: [
-      { kind: "rock", at: 120 },
-      { kind: "rock", at: 290 },
-    ],
-  },
-  {
-    id: "benchRock",
-    level: 3,
-    length: 620,
-    obstacles: [
-      { kind: "bench", at: 120 },
-      { kind: "rock", at: 460 },
-    ],
-  },
-  {
-    id: "triple",
-    level: 3,
-    length: 700,
-    obstacles: [
-      { kind: "bush", at: 100 },
-      { kind: "rock", at: 300 },
-      { kind: "puddle", at: 520 },
-    ],
-  },
-  {
-    id: "puddles",
-    level: 3,
-    length: 480,
-    obstacles: [
-      { kind: "puddle", at: 100 },
-      { kind: "puddle", at: 300 },
-    ],
-  },
-  // 뛰지 않기: 날아오는 참새, 그리고 뛰기·참기를 섞은 조각
-  { id: "bird", level: 3, length: 520, obstacles: [{ kind: "bird", at: 200 }] },
-  {
-    id: "archRock",
-    level: 3,
-    length: 640,
-    obstacles: [
-      { kind: "arch", at: 120 },
-      { kind: "rock", at: 300 },
-    ],
-  },
-  {
-    id: "signBird",
-    level: 3,
-    length: 760,
-    obstacles: [
-      { kind: "sign", at: 120 },
-      { kind: "bird", at: 420 },
-    ],
-  },
-];
-/** Every few pieces a snack comes along on an easy stretch. */
-const SNACK: Chunk = {
-  id: "snack",
-  level: 1,
-  length: 300,
-  obstacles: [],
-  lines: [{ at: 30, count: 3 }],
-  snack: 140,
-};
-export const CHUNKS = [...EASY, ...NORMAL, ...HARD, SNACK] as const;
-
-/** The first stretch is a warm-up: single, low obstacles only. */
-export const WARM_UP = 900;
-const WARM_UP_CHUNKS = EASY.filter((chunk) => chunk.id !== "puddle");
-export const SNACK_EVERY = 4;
 const KIBBLE_STEP = 26;
 const LINE_LIFT = 12;
 const ARC = {
@@ -190,18 +59,27 @@ const ARC = {
   lift: 20,
   height: 50,
   // Over the ones that take a second jump.
-  high: ["bench", "sign", "logs"] as readonly ObstacleKind[],
+  high: [
+    "bench",
+    "sign",
+    "logs",
+    "boards",
+    "tent",
+    "crates",
+    "snowman",
+  ] as readonly ObstacleKind[],
   highHeight: 92,
 };
+/** A paw stamp hangs this high: only a second jump reaches it. */
+export const STAMP_LIFT = 140;
+/** The tomato timer and the scarf float at head height: running or jumping both get them. */
+const HEAD_LIFT = 40;
+/** The risky food hangs this high over its obstacle: a second jump over it gets it. */
+const RISKY_LIFT = 104;
 
-/** How often each level comes up this far along (world units). */
-export function levelChances(distance: number): Record<Level, number> {
-  const clamp = (value: number, max: number) =>
-    Math.min(max, Math.max(0, value));
-  const normal = clamp((distance - 1200) / 5000, 0.5);
-  const hard = clamp((distance - 5000) / 9000, 0.35);
-  return { 1: 1 - normal - hard, 2: normal, 3: hard };
-}
+// 단계 끝: 밥그릇 다음 문(다음 단계 시작), 마지막 단계는 골인.
+const GATE = { length: 700, bowl: 220, gate: 520 };
+const GOAL = { length: 600, goal: 380 };
 
 /**
  * Room between one obstacle's end and the next one's start at this speed:
@@ -209,11 +87,23 @@ export function levelChances(distance: number): Record<Level, number> {
  */
 export const minGap = (speed: number) => speed * 0.5 + 30;
 
-/** A sparrow starts flying at Kkami this far ahead of him, this fast (px/s). */
-export const BIRD = { wake: 400, speed: 70 };
-/** How far a sparrow flies toward Kkami before they meet, at this speed. */
-export const birdShift = (speed: number) =>
-  (BIRD.speed * BIRD.wake) / (speed + BIRD.speed);
+/** Things that come at Kkami once he is `wake` ahead of them, this fast (px/s). */
+export const MOVERS: Partial<
+  Record<ObstacleKind, { wake: number; speed: number }>
+> = {
+  bird: { wake: 400, speed: 70 },
+  gull: { wake: 420, speed: 90 },
+  ball: { wake: 460, speed: 110 },
+  squirrel: { wake: 440, speed: 100 },
+  pigeon: { wake: 400, speed: 80 },
+  tin: { wake: 460, speed: 120 },
+  snowball: { wake: 460, speed: 120 },
+};
+/** How far a mover comes toward Kkami before they meet, at this speed. */
+export function moverShift(kind: ObstacleKind, speed: number) {
+  const mover = MOVERS[kind];
+  return mover ? (mover.speed * mover.wake) / (speed + mover.speed) : 0;
+}
 
 /**
  * Room around an overhead obstacle: Kkami must be back on the ground before
@@ -222,6 +112,15 @@ export const birdShift = (speed: number) =>
  */
 export const overheadGap = (speed: number) => minGap(speed) + speed * 0.65;
 
+type Made = {
+  food: number;
+  risky: number;
+  tomato: number;
+  scarf: number;
+  stamp: number;
+};
+const NONE_MADE: Made = { food: 0, risky: 0, tomato: 0, scarf: 0, stamp: 0 };
+
 export type Course = {
   random: () => number;
   /** Where the next piece starts. */
@@ -229,24 +128,35 @@ export type Course = {
   /** Where the last obstacle ends, and whether it hung overhead. */
   clearFrom: number;
   lastOverhead: boolean;
+  /** The last one was ice: Kkami comes off it faster. */
+  lastIce: boolean;
   lastLevel: Level;
-  sinceSnack: number;
   nextId: number;
+  /** The stage being laid (index into STAGES) and its specials laid so far. */
+  stage: number;
+  made: Made;
+  /** Each stage laid so far: from its start to its gate (or goal), once laid. */
+  stages: { id: StageId; from: number; to: number | null }[];
+  goal: number | null;
   /** Piece ids in order, for tests. */
   laid: string[];
   /** Where each piece lies, for the test page. */
   spans: { id: string; level: Level; from: number; to: number }[];
 };
 
-export function createCourse(seed: number, start = 0): Course {
+export function createCourse(seed: number, start = 0, first = 0): Course {
   return {
     random: seededRandom(seed),
     end: start,
     clearFrom: -Infinity,
     lastOverhead: false,
+    lastIce: false,
     lastLevel: 1,
-    sinceSnack: 0,
     nextId: 0,
+    stage: first,
+    made: { ...NONE_MADE },
+    stages: [{ id: STAGES[first].id, from: 0, to: null }],
+    goal: null,
     laid: [],
     spans: [],
   };
@@ -255,69 +165,177 @@ export function createCourse(seed: number, start = 0): Course {
 const pick = <T>(list: readonly T[], random: () => number) =>
   list[Math.floor(random() * list.length)];
 
+/** The pieces that come at set spots along a stage. */
+function special(stage: Stage, course: Course, along: number): Chunk | null {
+  const { made } = course;
+  if (made.food < stage.foodAt.length && along >= stage.foodAt[made.food]) {
+    made.food++;
+    return {
+      id: "food",
+      level: 1,
+      length: 360,
+      obstacles: [],
+      lines: [{ at: 30, count: 4 }],
+      treats: [{ kind: stage.food, at: 160, lift: LINE_LIFT }],
+    };
+  }
+  if (
+    made.risky < stage.riskyFoodAt.length &&
+    along >= stage.riskyFoodAt[made.risky]
+  ) {
+    made.risky++;
+    const { width } = artSize(OBSTACLE_ART[stage.riskyOver]);
+    return {
+      id: "risky",
+      level: 2,
+      length: 480,
+      obstacles: [{ kind: stage.riskyOver, at: 160 }],
+      treats: [
+        { kind: stage.food, at: 160 + width / 2 - 18, lift: RISKY_LIFT },
+      ],
+    };
+  }
+  for (const kind of ["tomato", "scarf"] as const) {
+    const spots = kind === "tomato" ? stage.tomatoAt : stage.scarfAt;
+    if (made[kind] < spots.length && along >= spots[made[kind]]) {
+      made[kind]++;
+      return {
+        id: kind,
+        level: 1,
+        length: 340,
+        obstacles: [],
+        treats: [{ kind, at: 160, lift: HEAD_LIFT }],
+      };
+    }
+  }
+  if (made.stamp < stage.stampAt.length && along >= stage.stampAt[made.stamp]) {
+    made.stamp++;
+    const { width } = artSize(OBSTACLE_ART[stage.stampOver]);
+    return {
+      id: "stamp",
+      level: 1,
+      length: 420,
+      obstacles: [{ kind: stage.stampOver, at: 160 }],
+      treats: [{ kind: "stamp", at: 160 + width / 2 - 15, lift: STAMP_LIFT }],
+    };
+  }
+  return null;
+}
+
 function nextChunk(course: Course): Chunk {
   const { random } = course;
-  if (course.sinceSnack >= SNACK_EVERY) return SNACK;
-  if (course.end < WARM_UP) return pick(WARM_UP_CHUNKS, random);
+  const stage = STAGES[course.stage];
+  const from = course.stages[course.stages.length - 1].from;
+  const along = (course.end - from) / stage.length;
+  const extra = special(stage, course, along);
+  if (extra) return extra;
+  if (course.end - from < stage.warmUp)
+    return pick(stage.gentle ?? stage.easy, random);
   // After a hard piece, always an easy one.
-  if (course.lastLevel === 3) return pick(EASY, random);
-  const chances = levelChances(course.end);
+  if (course.lastLevel === 3) return pick(stage.easy, random);
+  const chances = levelChances(stage, along);
   const roll = random();
   const level: Level =
     roll < chances[3] ? 3 : roll < chances[3] + chances[2] ? 2 : 1;
-  return pick(level === 3 ? HARD : level === 2 ? NORMAL : EASY, random);
+  return pick(
+    level === 3 ? stage.hard : level === 2 ? stage.normal : stage.easy,
+    random,
+  );
 }
 
-/** Lay pieces until the course reaches `until`, spaced for `speed`. */
+/** The laying speed for a stage: a number, or worked out per stage. */
+export type LayingSpeed = number | ((stage: Stage) => number);
+
+/** Lay pieces until the course reaches `until`, spaced for the stage's speed. */
 export function extendCourse(
   course: Course,
   things: Thing[],
   until: number,
-  speed: number,
+  speedFor: LayingSpeed,
 ) {
-  while (course.end < until) {
+  const add = (kind: Thing["kind"], x: number, lift: number) =>
+    things.push({ id: course.nextId++, kind, x, lift, done: false });
+  while (course.end < until && course.goal === null) {
+    const stage = STAGES[course.stage];
+    const speed = typeof speedFor === "number" ? speedFor : speedFor(stage);
+    const current = course.stages[course.stages.length - 1];
+    // The stage ends with Kkami's bowl and the gate (or the goal).
+    if (course.end - current.from >= stage.length) {
+      const last = course.stage === STAGES.length - 1;
+      const piece = last ? GOAL : GATE;
+      for (let i = 0; i < 5; i++)
+        add("kibble", course.end + 40 + i * KIBBLE_STEP, LINE_LIFT);
+      course.laid.push(last ? "goal" : "gate");
+      course.spans.push({
+        id: last ? "goal" : "gate",
+        level: 1,
+        from: course.end,
+        to: course.end + piece.length,
+      });
+      if (last) {
+        course.goal = course.end + GOAL.goal;
+        current.to = course.goal;
+      } else {
+        add("bowl", course.end + GATE.bowl, 0);
+        const gate = course.end + GATE.gate;
+        current.to = gate;
+        course.stage++;
+        course.made = { ...NONE_MADE };
+        course.stages.push({
+          id: STAGES[course.stage].id,
+          from: gate,
+          to: null,
+        });
+      }
+      course.end += piece.length;
+      course.lastLevel = 1;
+      continue;
+    }
     const chunk = nextChunk(course);
     course.laid.push(chunk.id);
-    course.sinceSnack = chunk === SNACK ? 0 : course.sinceSnack + 1;
     course.lastLevel = chunk.level;
-    const add = (kind: Thing["kind"], x: number, lift: number) =>
-      things.push({ id: course.nextId++, kind, x, lift, done: false });
     // Push obstacles apart where they would come too close at this speed.
     let shift = 0;
     for (const { kind, at } of chunk.obstacles) {
       const { width } = artSize(OBSTACLE_ART[kind]);
       const lift = OVERHEAD[kind] ?? 0;
       const overhead = lift > 0;
+      // Off the ice he comes in faster: room for that speed.
+      const fast = course.lastIce ? speed * ICE.boost : speed;
       const gap =
-        overhead || course.lastOverhead
-          ? overheadGap(speed) + (kind === "bird" ? birdShift(speed) : 0)
-          : minGap(speed);
+        (overhead || course.lastOverhead ? overheadGap(fast) : minGap(fast)) +
+        moverShift(kind, fast);
       const x = course.end + at + shift;
       const room = x - course.clearFrom - gap;
       if (room < 0) shift -= room;
       const placed = course.end + at + shift;
       add(kind, placed, lift);
       // Biscuits show the way: an arc over it, or a line under it (keep running).
-      const middle = placed + width / 2;
-      const height = ARC.high.includes(kind) ? ARC.highHeight : ARC.height;
-      for (let i = 0; i < ARC.count; i++) {
-        const offset = (i - (ARC.count - 1) / 2) * KIBBLE_STEP;
-        const arc =
-          ARC.lift + height * Math.sin((Math.PI * (i + 0.5)) / ARC.count);
-        add(
-          "kibble",
-          middle + offset - 12,
-          overhead ? LINE_LIFT : Math.round(arc),
-        );
+      // Over a mover they would only float in the wrong place: none there.
+      const under = overhead || SURFACES.includes(kind);
+      if (!MOVERS[kind] || under) {
+        const middle = placed + width / 2;
+        const height = ARC.high.includes(kind) ? ARC.highHeight : ARC.height;
+        for (let i = 0; i < ARC.count; i++) {
+          const offset = (i - (ARC.count - 1) / 2) * KIBBLE_STEP;
+          const arc =
+            ARC.lift + height * Math.sin((Math.PI * (i + 0.5)) / ARC.count);
+          add(
+            "kibble",
+            middle + offset - 12,
+            under ? LINE_LIFT : Math.round(arc),
+          );
+        }
       }
       course.clearFrom = placed + width;
       course.lastOverhead = overhead;
+      course.lastIce = SURFACES.includes(kind);
     }
     for (const { at, count } of chunk.lines ?? [])
       for (let i = 0; i < count; i++)
         add("kibble", course.end + at + i * KIBBLE_STEP, LINE_LIFT);
-    if (chunk.snack !== undefined)
-      add("snack", course.end + chunk.snack, LINE_LIFT);
+    for (const { kind, at, lift } of chunk.treats ?? [])
+      add(kind, course.end + at + shift, lift);
     course.spans.push({
       id: chunk.id,
       level: chunk.level,

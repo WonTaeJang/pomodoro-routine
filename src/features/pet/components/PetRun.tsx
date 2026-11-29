@@ -5,21 +5,34 @@ import { useTranslations } from "use-intl";
 import { VisuallyHidden } from "@/components/ui";
 import { cx } from "@/lib/cx";
 import type { ItemId } from "../items";
+import { STAMPS_PER_STAGE } from "../run/runGame";
+import { STAGES, type StageId } from "../run/runStages";
 import type { RunHud, RunPhase, RunResult } from "../run/useRunGame";
-import { EnergyIcon, ItemIcon, RunTiredIcon } from "./PetIcons";
+import {
+  EnergyIcon,
+  ItemIcon,
+  RunScarfIcon,
+  RunStampIcon,
+  RunTiredIcon,
+  RunTomatoIcon,
+} from "./PetIcons";
 import { PetPad } from "./PetPad";
 import room from "./PetPlayground.module.scss";
 import styles from "./PetRun.module.scss";
 
+const sceneryOf = (stage: StageId) => STAGES[stage - 1].scenery;
+
 /** The run on the device screen (I-077): the canvas and what sits over it. */
 export function PetRunScreen({
   phase,
+  hud,
   result,
   item,
   bindCanvas,
   onPress,
 }: {
   phase: RunPhase;
+  hud: RunHud;
   result: RunResult | null;
   item: ItemId | null;
   bindCanvas: Ref<HTMLCanvasElement>;
@@ -43,6 +56,19 @@ export function PetRunScreen({
         aria-describedby="pet-run-keys"
       />
       <VisuallyHidden id="pet-run-keys">{t("keys")}</VisuallyHidden>
+      {phase !== "result" && <RunProgress hud={hud} />}
+      {/* A new stage's name drops in for a moment; the run does not stop. */}
+      {phase === "running" && hud.stage !== STAGES[0].id && (
+        <p key={hud.stage} className={styles.banner} role="status">
+          <strong>
+            {t("stageName", {
+              stage: hud.stage,
+              name: t(`scenery.${sceneryOf(hud.stage)}.name`),
+            })}
+          </strong>
+          <small>{t(`scenery.${sceneryOf(hud.stage)}.hint`)}</small>
+        </p>
+      )}
       {phase === "ready" && (
         <>
           <p className={styles.guide}>
@@ -72,6 +98,58 @@ export function PetRunScreen({
   );
 }
 
+/** The stage under way and how far through the stages, over the top of the screen. */
+function RunProgress({ hud }: { hud: RunHud }) {
+  const t = useTranslations("pet.run");
+  const name = t("stageName", {
+    stage: hud.stage,
+    name: t(`scenery.${sceneryOf(hud.stage)}.name`),
+  });
+  return (
+    <div className={styles.progress}>
+      <span
+        className={styles.stageChip}
+        style={{ background: STAGES[hud.stage - 1].accent }}
+      >
+        {name}
+      </span>
+      <span
+        className={styles.track}
+        role="meter"
+        aria-label={t("progress")}
+        aria-valuemin={0}
+        aria-valuemax={STAGES.length}
+        aria-valuenow={Math.round(hud.progress * 10) / 10}
+        aria-valuetext={name}
+      >
+        {STAGES.map((stage, i) => (
+          <i key={stage.id}>
+            <b
+              style={{
+                width: `${Math.min(1, Math.max(0, hud.progress - i)) * 100}%`,
+                background: stage.accent,
+              }}
+            />
+          </i>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function RunStars({ count }: { count: number }) {
+  const t = useTranslations("pet.run");
+  return (
+    <p className={styles.stars} aria-label={t("stars", { count })}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} data-on={i < count} aria-hidden="true">
+          ★
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function RunResultCard({
   result,
   item,
@@ -83,8 +161,9 @@ function RunResultCard({
   return (
     <section className={styles.card} aria-labelledby="run-result-title">
       <h2 id="run-result-title" className={styles.cardTitle}>
-        {t("run.resultTitle")}
+        {t(result.cleared ? "run.clearedTitle" : "run.resultTitle")}
       </h2>
+      <RunStars count={result.stars} />
       <div className={styles.cardTop}>
         <RunTiredIcon />
         <div>
@@ -98,8 +177,24 @@ function RunResultCard({
       </div>
       <dl className={styles.stats}>
         <div>
-          <dt>{t("run.distance")}</dt>
-          <dd>{t("run.meters", { count: result.meters })}</dd>
+          <dt>{t("run.reached")}</dt>
+          <dd>
+            {result.cleared
+              ? t("run.cleared")
+              : t("run.stageName", {
+                  stage: result.stage,
+                  name: t(`run.scenery.${sceneryOf(result.stage)}.name`),
+                })}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("run.stamps")}</dt>
+          <dd>
+            {t("run.stampCount", {
+              count: result.stamps,
+              total: result.stampsTotal,
+            })}
+          </dd>
         </div>
         <div>
           <dt>{t("run.kibbles")}</dt>
@@ -120,7 +215,7 @@ function RunResultCard({
   );
 }
 
-/** The header while running: energy bar and score (the status is read out only). */
+/** The header while running: energy bar, items, this stage's stamps and the score (the status is read out only). */
 export function RunHudBar({ hud, status }: { hud: RunHud; status: string }) {
   const t = useTranslations("pet.run");
   const percent = Math.round(Math.max(0, Math.min(1, hud.energy)) * 100);
@@ -141,9 +236,35 @@ export function RunHudBar({ hud, status }: { hud: RunHud; status: string }) {
         >
           <i style={{ width: `${percent}%` }} />
         </span>
+        {hud.scarf && (
+          <span className={styles.item} title={t("scarf")}>
+            <RunScarfIcon />
+            <VisuallyHidden>{t("scarf")}</VisuallyHidden>
+          </span>
+        )}
+        {hud.slow > 0 && (
+          <span className={styles.slow} title={t("slow")}>
+            <RunTomatoIcon />
+            <VisuallyHidden>{t("slow")}</VisuallyHidden>
+          </span>
+        )}
       </span>
-      <span className={styles.hudScore}>
-        {t("points", { count: hud.score })}
+      <span className={styles.hudRight}>
+        <span
+          className={styles.stampSlots}
+          role="img"
+          aria-label={t("stampsHere", {
+            count: hud.stamps,
+            total: STAMPS_PER_STAGE,
+          })}
+        >
+          {Array.from({ length: STAMPS_PER_STAGE }, (_, i) => (
+            <RunStampIcon key={i} found={i < hud.stamps} />
+          ))}
+        </span>
+        <span className={styles.hudScore}>
+          {t("points", { count: hud.score })}
+        </span>
       </span>
     </span>
   );

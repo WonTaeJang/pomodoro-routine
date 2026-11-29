@@ -435,6 +435,7 @@ function PetRoom({ retry }: { retry: () => void }) {
             {run.active && (
               <PetRunScreen
                 phase={run.phase}
+                hud={run.hud}
                 result={run.result}
                 item={run.item}
                 bindCanvas={run.bindCanvas}

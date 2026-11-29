@@ -39,7 +39,8 @@ $hurt: #d0383a;
 .guide {
   position: absolute;
   z-index: room-layers.$menu-layer;
-  top: var(--space-3);
+  // Under the stage bar.
+  top: 34px;
   right: var(--space-2);
   left: var(--space-2);
   display: flex;
@@ -86,6 +87,91 @@ $hurt: #d0383a;
   }
 }
 
+// 단계 (I-080): 위쪽에 지금 단계 이름과 단계별로 나뉜 진행 막대
+.progress {
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  top: var(--space-1-5);
+  right: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  pointer-events: none;
+}
+.stageChip {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 15%);
+}
+.track {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  i {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgb(251 248 238 / 75%);
+    box-shadow: inset 0 0 0 1px rgb(94 82 70 / 18%);
+  }
+  b {
+    position: absolute;
+    inset: 0 auto 0 0;
+  }
+}
+// 다음 단계에 들어서면 잠깐 내려왔다 사라지는 이름표 (달리기는 멈추지 않음)
+.banner {
+  @include card;
+  position: absolute;
+  z-index: room-layers.$menu-layer;
+  top: 34px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: banner 2.4s ease-out forwards;
+  strong {
+    font-size: 15px;
+    font-weight: 900;
+  }
+  small {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    color: device.$lcd-text-muted;
+  }
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
 // 쉬기·결과: 화면을 옅게 덮고 가운데 카드
 .dim {
   position: absolute;
@@ -128,6 +214,19 @@ $hurt: #d0383a;
   font-size: 15px;
   font-weight: 800;
 }
+.stars {
+  display: flex;
+  gap: var(--space-1);
+  margin: -2px 0 0;
+  font-size: 22px;
+  line-height: 1;
+  span {
+    color: $card-line;
+  }
+  span[data-on="true"] {
+    color: #f2b134;
+  }
+}
 .cardTop {
   display: flex;
   align-items: center;
@@ -161,7 +260,7 @@ $hurt: #d0383a;
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-1-5);
   width: 100%;
   margin: 2px 0 0;
@@ -235,6 +334,27 @@ $hurt: #d0383a;
     box-shadow: inset 0 0 0 2px $hurt;
   }
 }
+.item {
+  display: flex;
+}
+.slow {
+  display: flex;
+  animation: slow-tick 1s steps(2) infinite;
+}
+@keyframes slow-tick {
+  50% {
+    transform: rotate(-12deg);
+  }
+}
+.hudRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.stampSlots {
+  display: flex;
+  gap: 2px;
+}
 .hudScore {
   font-size: 15px;
   font-weight: 800;
@@ -246,10 +366,26 @@ $hurt: #d0383a;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .record {
+  .record,
+  .slow {
     animation: none;
+  }
+  .banner {
+    animation-name: banner-still;
   }
   .bar i {
     transition: none;
+  }
+}
+
+@keyframes banner-still {
+  from,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 0);
   }
 }

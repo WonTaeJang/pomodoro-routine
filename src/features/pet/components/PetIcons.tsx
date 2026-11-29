@@ -1,7 +1,7 @@
 import type { EditionId, Material, Slot } from "../furniture";
 import type { ItemId } from "../items";
 import type { DailyBox } from "../profile";
-import { KKAMI_POSES } from "../run/runArt";
+import { KKAMI_POSES, TREAT_ART } from "../run/runArt";
 import { WALK_GAME_COLORS, walkGameArt, type WalkGameId } from "../walkGames";
 
 // 돌봄 기계의 도트 아이콘. 한 글자가 한 칸이고 '.'은 비워 둡니다.
@@ -491,6 +491,31 @@ export function StatusIcon({ status }: { status: PetStatusIcon }) {
 /** The energy bar's bone in the run (I-077). */
 export function EnergyIcon() {
   return <PixelIcon art={BONE} size={12} />;
+}
+
+/** An empty stamp slot: the header's shade, so it reads as not yet found. */
+const STAMP_EMPTY = "#d8cfb0";
+/** A paw stamp in the run's header: gold once found, a pale outline before (I-080). */
+export function RunStampIcon({ found }: { found: boolean }) {
+  const { rows, colors } = TREAT_ART.stamp;
+  return (
+    <PixelIcon
+      art={{ rows: [...rows], colors: found ? colors : { p: STAMP_EMPTY } }}
+      size={11}
+    />
+  );
+}
+
+/** The soft scarf in the run's header while Kkami wears it (I-080). */
+export function RunScarfIcon() {
+  const { rows, colors } = TREAT_ART.scarf;
+  return <PixelIcon art={{ rows: [...rows], colors }} size={13} />;
+}
+
+/** The tomato timer in the run's header while time runs slow (I-080). */
+export function RunTomatoIcon() {
+  const { rows, colors } = TREAT_ART.tomato;
+  return <PixelIcon art={{ rows: [...rows], colors }} size={13} />;
 }
 
 /** The run's result card: the small Kkami sitting, worn out (I-077). */

@@ -1,6 +1,12 @@
 // 장애물마다 넘을 수 있는 여유 (I-077, 테스트 페이지 /dev/run의 도감).
 // 그 속도로 달리다 어디서 뛰어야 안 부딪히는지 실제로 굴려 보고 폭을 잼.
-import { KKAMI_SIZE, OVERHEAD, type ObstacleKind } from "./runArt";
+import {
+  artSize,
+  KKAMI_SIZE,
+  OBSTACLE_ART,
+  OVERHEAD,
+  type ObstacleKind,
+} from "./runArt";
 import { createRun, jump, RUN, stepRun, type RunTuning } from "./runGame";
 
 const AT = 2000;
@@ -26,14 +32,23 @@ function clears(
   });
   state.course.end = Infinity;
   state.things = [
-    { id: 1, kind, x: AT, lift: OVERHEAD[kind] ?? 0, done: false },
+    // Steam measured as if it never stopped puffing.
+    {
+      id: 1,
+      kind,
+      x: AT,
+      lift: OVERHEAD[kind] ?? 0,
+      done: false,
+      steady: true,
+    },
   ];
   state.distance = AT - RUN.kkamiX - KKAMI_SIZE.width - takeoff;
   jump(state);
   let air = 0;
   let pressed = false;
   // Until Kkami's tail is past the obstacle.
-  while (state.distance + RUN.kkamiX < AT + 80) {
+  const past = AT + artSize(OBSTACLE_ART[kind]).width + 20;
+  while (state.distance + RUN.kkamiX < past) {
     stepRun(state, RUN.step);
     air += RUN.step;
     if (second !== null && !pressed && air >= second) {

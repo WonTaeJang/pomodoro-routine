@@ -19,14 +19,24 @@ import {
   OBSTACLE_ART,
   OBSTACLE_KINDS,
   OVERHEAD,
+  STREAMS,
+  SURFACES,
   TREAT_ART,
   type Art,
   type KkamiPose,
   type ObstacleKind,
+  type FoodKind,
 } from "@/features/pet/run/runArt";
 import { clearance, type Clearance } from "@/features/pet/run/runClearance";
-import { CHUNKS, SNACK_EVERY } from "@/features/pet/run/runCourse";
-import { RUN, TUNING, type RunTuning } from "@/features/pet/run/runGame";
+import { ICE, MOVERS, STAMP_LIFT } from "@/features/pet/run/runCourse";
+import {
+  RUN,
+  SLOW,
+  STEAM,
+  TUNING,
+  type RunTuning,
+} from "@/features/pet/run/runGame";
+import { ALL_CHUNKS, STAGES, stagesWith } from "@/features/pet/run/runStages";
 import { jumpReach } from "@/features/pet/run/runPilot";
 import { shown, TUNE_GROUPS, tuningText, withShown } from "./labTuning";
 import { useRunLab, type LabStage } from "./useRunLab";
@@ -41,7 +51,109 @@ const NAMES: Record<ObstacleKind, string> = {
   logs: "통나무 더미",
   bird: "낮게 나는 참새",
   arch: "덩굴 아치",
+  castle: "모래성",
+  starfish: "불가사리",
+  boards: "서핑보드",
+  parasol: "파라솔",
+  gull: "갈매기",
+  ball: "굴러오는 비치볼",
+  stump: "그루터기",
+  fire: "모닥불",
+  tent: "텐트",
+  clothes: "빨랫줄",
+  squirrel: "달려오는 다람쥐",
+  stream: "개울과 징검돌",
+  boxes: "상자",
+  trash: "쓰레기통",
+  crates: "우유 상자 탑",
+  awning: "차양막",
+  pigeon: "비둘기",
+  tin: "굴러오는 깡통",
+  steam: "김 뿜는 맨홀",
+  pile: "눈 더미",
+  sled: "썰매",
+  snowman: "눈사람",
+  eaves: "고드름 처마",
+  snowball: "굴러오는 눈덩이",
+  crack: "얼음 틈",
+  ice: "얼음판",
 };
+const SCENERY_NAMES = {
+  park: "공원",
+  beach: "바닷가",
+  forest: "숲속 캠핑장",
+  night: "밤의 골목 시장",
+  snow: "눈 덮인 언덕",
+} as const;
+const stageName = (index: number) =>
+  `${STAGES[index].id}단계 ${SCENERY_NAMES[STAGES[index].scenery]}`;
+/** Which stages lay pieces with this obstacle. */
+const stagesOf = (kind: ObstacleKind) =>
+  stagesWith(kind).map((stage) => `${stage.id}단계`);
+/** The stages that have any of these spots. */
+const stagesHaving = (
+  spots: (stage: (typeof STAGES)[number]) => readonly number[],
+) =>
+  STAGES.filter((stage) => spots(stage).length)
+    .map((stage) => `${stage.id}단계`)
+    .join(", ");
+const foodAt = (food: FoodKind) =>
+  STAGES.filter((stage) => stage.food === food)
+    .map(
+      (stage) =>
+        `${stage.id}단계 ${stage.foodAt.length}개` +
+        (stage.riskyFoodAt.length
+          ? ` + ${NAMES[stage.riskyOver]} 위 ${stage.riskyFoodAt.length}개`
+          : ""),
+    )
+    .join(", ");
+const FOOD_NAMES: { kind: FoodKind; name: string }[] = [
+  { kind: "snack", name: "뼈다귀 간식" },
+  { kind: "melon", name: "수박 조각" },
+  { kind: "potato", name: "군고구마" },
+  { kind: "jerky", name: "육포" },
+  { kind: "porridge", name: "닭죽" },
+];
+const TREATS: {
+  kind: keyof typeof TREAT_ART;
+  name: string;
+  note: (tune: RunTuning) => string;
+}[] = [
+  {
+    kind: "kibble",
+    name: "과자",
+    note: () => `+${RUN.points.kibble}점 · 장애물 위 아치와 쉬는 구간 줄`,
+  },
+  ...FOOD_NAMES.map(({ kind, name }) => ({
+    kind,
+    name,
+    note: (tune: RunTuning) =>
+      `힘 +${Math.round(tune.snack * 100)}% · +${RUN.points.snack}점 · ${foodAt(kind)}`,
+  })),
+  {
+    kind: "scarf",
+    name: "폭신한 목도리",
+    note: () =>
+      `다음 부딪힘 한 번을 막음(힘·속도 그대로) · ${stagesHaving((s) => s.scarfAt)}`,
+  },
+  {
+    kind: "bowl",
+    name: "까미 밥그릇",
+    note: () => "힘 100% · 단계 끝 문 앞 · 공중에서 지나가도 먹음",
+  },
+  {
+    kind: "tomato",
+    name: "토마토 타이머",
+    note: () =>
+      `${SLOW.time}초 동안 ${SLOW.rate}배 느리게 · ${stagesHaving((s) => s.tomatoAt)}`,
+  },
+  {
+    kind: "stamp",
+    name: "발자국 도장",
+    note: () =>
+      `+${RUN.points.stamp}점 · 단계마다 3개 · 땅 위 ${STAMP_LIFT}px (2단 점프)`,
+  },
+];
 const POSES: { pose: KkamiPose; name: string }[] = [
   { pose: "run0", name: "달리기 1" },
   { pose: "run1", name: "달리기 2" },
@@ -65,9 +177,9 @@ const STAGE_NOTE: Record<LabStage, string | null> = {
   over: "끝 · 누르면 처음부터",
 };
 const chunkIds = (kind: ObstacleKind) =>
-  CHUNKS.filter((chunk) => chunk.obstacles.some((o) => o.kind === kind)).map(
-    (chunk) => chunk.id,
-  );
+  ALL_CHUNKS.filter((chunk) =>
+    chunk.obstacles.some((o) => o.kind === kind),
+  ).map((chunk) => chunk.id);
 
 /** Pixel art on a dot grid; the dots that bump outlined in blue. */
 function ArtTile({
@@ -136,6 +248,14 @@ function ArtTile({
 type Clearances = Partial<Record<ObstacleKind, Clearance[]>>;
 const SETTLE_MS = 250;
 
+/** The speeds an obstacle is met at: its first stage's start, middle and top speed. */
+function speedsOf(kind: ObstacleKind, tune: RunTuning) {
+  const stage = stagesWith(kind)[0] ?? STAGES[0];
+  const low = Math.round(tune.start * stage.pace);
+  const high = Math.round(tune.max * stage.pace);
+  return [low, Math.round((low + high) / 20) * 10, high];
+}
+
 /**
  * Take-off room for every obstacle at three speeds, for the current values.
  * Each table re-runs whole jumps, so it waits for the sliders to settle and
@@ -147,10 +267,10 @@ function useClearances(tune: RunTuning) {
     rows: {},
   });
   useEffect(() => {
-    const middle = Math.round((tune.start + tune.max) / 20) * 10;
-    const jobs = OBSTACLE_KINDS.flatMap((kind) =>
-      [tune.start, middle, tune.max].map((speed) => ({ kind, speed })),
-    );
+    // Ice never bumps: nothing to measure.
+    const jobs = OBSTACLE_KINDS.filter(
+      (kind) => !SURFACES.includes(kind),
+    ).flatMap((kind) => speedsOf(kind, tune).map((speed) => ({ kind, speed })));
     const rows: Clearances = {};
     let timer = window.setTimeout(function next() {
       const job = jobs.shift();
@@ -245,6 +365,8 @@ export function RunLab() {
     stepFrame,
     restart,
     newCourse,
+    first,
+    startAt,
   } = useRunLab();
   const clearances = useClearances(tune);
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
@@ -277,7 +399,15 @@ export function RunLab() {
         ["동작", stats.pose],
         ["점수", `${stats.score}점`],
         ["부딪힘 · 과자", `${stats.bumps}번 · ${stats.kibbles}개`],
+        [
+          "단계 · 도장",
+          `${stageName(stats.stage - 1)} · ${stats.stamps}/3${stats.cleared ? " · 골인" : ""}`,
+        ],
         ["지금 조각", stats.piece],
+        [
+          "토마토 타이머",
+          stats.slow > 0 ? `${stats.slow.toFixed(1)}초 남음` : "–",
+        ],
       ]
     : [];
 
@@ -341,6 +471,15 @@ export function RunLab() {
               처음부터
             </Button>
           </div>
+          <SegmentedControl<string>
+            label="시작 단계"
+            options={STAGES.map((_, i) => ({
+              value: String(i),
+              label: `${STAGES[i].id}단계`,
+            }))}
+            value={String(first)}
+            onChange={(value) => startAt(Number(value))}
+          />
           <SegmentedControl<Rate>
             label="재생 속도"
             options={[...RATES]}
@@ -454,9 +593,10 @@ export function RunLab() {
         <p className={styles.note}>
           파란 테두리가 부딪히는 도트예요. &ldquo;한 번&rdquo;은 그 속도로 달릴
           때 한 번 점프로 넘을 수 있는 출발 위치의 폭, &ldquo;2단만&rdquo;은 2단
-          점프로만 넘을 수 있는 폭이에요. 머리 위 장애물(참새·덩굴 아치)은 그냥
-          달리면 통과하니, 뛰면 부딪히는 출발 위치의 폭과 닿지 않고 2단 점프로
-          넘을 수 있는 폭을 보여 줘요. 조절판 값으로 바로 다시 계산해요.
+          점프로만 넘을 수 있는 폭이에요. 머리 위 장애물(참새·덩굴
+          아치·파라솔·갈매기)은 그냥 달리면 통과하니, 뛰면 부딪히는 출발 위치의
+          폭과 닿지 않고 2단 점프로 넘을 수 있는 폭을 보여 줘요. 조절판 값으로
+          바로 다시 계산해요.
         </p>
         <div className={styles.obstacles}>
           {OBSTACLE_KINDS.map((kind) => {
@@ -469,35 +609,42 @@ export function RunLab() {
                 </div>
                 <h3>{NAMES[kind]}</h3>
                 <p className={styles.meta}>
-                  {art.rows[0].length}×{art.rows.length}칸 · {width}×{height}px
+                  {stagesOf(kind).join(", ")} · {art.rows[0].length}×
+                  {art.rows.length}칸 · {width}×{height}px
                   {kind in OVERHEAD && ` · 땅 위 ${OVERHEAD[kind]}px`}
+                  {kind === "steam" &&
+                    ` · ${STEAM.period}초마다 ${STEAM.on}초 뿜음(그 전 ${STEAM.warn}초 실김) · 표는 늘 뿜는다고 보고 잼`}
+                  {SURFACES.includes(kind) &&
+                    ` · 부딪히지 않음 · 위에선 ${ICE.boost}배 빨라져 점프가 멀리 감`}
+                  {STREAMS.includes(kind) &&
+                    ` · 물에 발이 닿으면 부딪힘 · 표의 "한 번"은 한 번에 다 건너기 (징검돌을 디디면 두 번)`}
+                  {MOVERS[kind] &&
+                    ` · ${MOVERS[kind].wake}px 앞에서 ${MOVERS[kind].speed}px/초로 다가옴`}
                 </p>
-                <div
-                  data-stale={!clearances.fresh || undefined}
-                  className={styles.tableBox}
-                >
-                  <ClearanceTable
-                    rows={clearances.rows[kind]}
-                    overhead={kind in OVERHEAD}
-                  />
-                </div>
+                {!SURFACES.includes(kind) && (
+                  <div
+                    data-stale={!clearances.fresh || undefined}
+                    className={styles.tableBox}
+                  >
+                    <ClearanceTable
+                      rows={clearances.rows[kind]}
+                      overhead={kind in OVERHEAD}
+                    />
+                  </div>
+                )}
                 <p className={styles.meta}>
                   나오는 조각: {chunkIds(kind).join(", ")}
                 </p>
               </Card>
             );
           })}
-          {(["kibble", "snack"] as const).map((kind) => (
+          {TREATS.map(({ kind, name, note }) => (
             <Card key={kind} className={styles.obstacle}>
               <div className={styles.artBox}>
                 <ArtTile art={TREAT_ART[kind]} hits={false} />
               </div>
-              <h3>{kind === "kibble" ? "과자" : "간식"}</h3>
-              <p className={styles.meta}>
-                {kind === "kibble"
-                  ? `+${RUN.points.kibble}점 · 장애물 위 아치와 쉬는 구간 줄`
-                  : `+${RUN.points.snack}점 · 힘 +${Math.round(tune.snack * 100)}% · ${SNACK_EVERY}조각마다`}
-              </p>
+              <h3>{name}</h3>
+              <p className={styles.meta}>{note(tune)}</p>
             </Card>
           ))}
         </div>
@@ -508,14 +655,16 @@ export function RunLab() {
           까미 동작
         </h2>
         <div className={styles.poses}>
-          {POSES.map(({ pose, name }) => (
-            <figure key={pose} className={styles.pose}>
-              <div className={styles.artBox}>
-                <ArtTile art={kkamiArt(pose)} hits={false} scale={1} />
-              </div>
-              <figcaption>{name}</figcaption>
-            </figure>
-          ))}
+          {[false, true].flatMap((scarf) =>
+            POSES.map(({ pose, name }) => (
+              <figure key={`${pose}${scarf}`} className={styles.pose}>
+                <div className={styles.artBox}>
+                  <ArtTile art={kkamiArt(pose, scarf)} hits={false} scale={1} />
+                </div>
+                <figcaption>{scarf ? `${name} · 목도리` : name}</figcaption>
+              </figure>
+            )),
+          )}
         </div>
       </section>
     </main>

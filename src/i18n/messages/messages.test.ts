@@ -50,6 +50,7 @@ const SAMPLE_VALUES = {
   object: "솔방울을",
   walks: 11,
   kinds: 5,
+  stage: 2,
   paw: () => "🐾",
   nowrap: (chunks: string) => chunks,
   terms: (chunks: string) => chunks,

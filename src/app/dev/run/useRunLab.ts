@@ -19,12 +19,14 @@ import {
   points,
   RUN,
   runFinished,
+  stageId,
   stepRun,
   thingBox,
   TUNING,
   type RunState,
   type RunTuning,
 } from "@/features/pet/run/runGame";
+import { STAGES, type StageId } from "@/features/pet/run/runStages";
 import { pilot } from "@/features/pet/run/runPilot";
 import { MAX_STEP_MS } from "@/features/pet/pixel/usePixelCanvas";
 
@@ -41,6 +43,10 @@ export type LabStats = {
   bumps: number;
   kibbles: number;
   piece: string;
+  stage: StageId;
+  stamps: number;
+  slow: number;
+  cleared: boolean;
 };
 
 const STATS_MS = 100;
@@ -64,6 +70,10 @@ function statsOf(state: RunState): LabStats {
     bumps: state.bumps,
     kibbles: state.kibbles,
     piece: span ? `${span.id} · ${LEVEL[span.level]}` : "출발선",
+    stage: stageId(state),
+    stamps: state.stageStamps,
+    slow: state.slow,
+    cleared: state.cleared,
   };
 }
 
@@ -114,18 +124,24 @@ export function useRunLab() {
     auto: false,
   });
   const [rate, setRate] = useState(1);
+  /** The stage a run starts in (index into STAGES): skip ahead to test one. */
+  const [first, setFirst] = useState(0);
   const [stage, setStage] = useState<LabStage>("ready");
   const [stats, setStats] = useState<LabStats | null>(null);
   const game = useRef<RunState | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const view = useRef<RunView>({ width: 0, pixels: 1 });
-  const live = useRef({ tune, flags, rate, seed });
+  const live = useRef({ tune, flags, rate, seed, first });
   useEffect(() => {
-    live.current = { tune, flags, rate, seed };
+    live.current = { tune, flags, rate, seed, first };
   });
 
   const ensure = useCallback(() => {
-    game.current ??= createRun(live.current.seed, { ...live.current.tune });
+    game.current ??= createRun(
+      live.current.seed,
+      { ...live.current.tune },
+      live.current.first,
+    );
     return game.current;
   }, []);
 
@@ -210,8 +226,8 @@ export function useRunLab() {
   }, [stage, advance, paint]);
 
   const restart = useCallback(
-    (next = live.current.seed) => {
-      game.current = createRun(next, { ...live.current.tune });
+    (next = live.current.seed, from = live.current.first) => {
+      game.current = createRun(next, { ...live.current.tune }, from);
       setStage("ready");
       paint();
       setStats(statsOf(game.current));
@@ -238,6 +254,11 @@ export function useRunLab() {
     paint();
     setStats(statsOf(state));
     if (runFinished(state)) setStage("over");
+  }
+  /** Start from another stage (right away, on the same seed). */
+  function startAt(index: number) {
+    setFirst(index);
+    restart(live.current.seed, index);
   }
   /** A random seed, and the run on it. */
   function newCourse() {
@@ -295,5 +316,8 @@ export function useRunLab() {
     stepFrame,
     restart,
     newCourse,
+    first,
+    startAt,
+    stageCount: STAGES.length,
   };
 }
