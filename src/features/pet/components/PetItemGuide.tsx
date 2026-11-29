@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { Dialog } from "@/components/ui";
 import { ITEMS, itemPercent, itemRarity, STAR_PIECE } from "../items";
-import { GIFT_EACH, SNOW_EACH } from "../profile";
 import {
   BoxIcon,
   HeartItemIcon,
@@ -63,13 +62,13 @@ export function PetItemGuide({
         <GuideRow
           icon={<SnowflakeIcon size={22} />}
           name={t("snow.name")}
-          how={t("guide.snow", { count: SNOW_EACH })}
+          how={t("guide.snow")}
         />
         {vip && (
           <GuideRow
             icon={<BoxIcon box="gift" size={22} />}
             name={t("giftName")}
-            how={t("guide.gift", { count: GIFT_EACH, kinds: ITEMS.length })}
+            how={t("guide.gift")}
           />
         )}
       </ul>
