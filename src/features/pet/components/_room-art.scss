@@ -129,7 +129,9 @@ $sleigh-first: 4s;
 $sleigh-width: 100px;
 $sparkle: #f2c94c;
 $light-off: rgb(40 10 10 / 55%);
-.christmasSky {
+// 에디션이 방에 띄우는 움직임 겹(크리스마스 눈·썰매, 별빛 천문대 별똥별): 움직임 줄이기면 숨김
+.christmasSky,
+.starrySky {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -218,6 +220,41 @@ $light-off: rgb(40 10 10 / 55%);
 @keyframes sparkle-blink {
   50% {
     opacity: 0;
+  }
+}
+// 별똥별(별빛 천문대 에디션): 45초마다 방 위쪽을 오른쪽 위에서 왼쪽 아래로 1초 남짓
+// 지나감. 처음은 6초 뒤. 까미 캔버스와 말풍선보다 아래 겹
+$shooting-cycle: 45s;
+$shooting-cross: 3%; // 45초 중 지나가는 1.4초쯤
+$shooting-first: 6s;
+// 방 크기만큼의 판이 통째로 왼쪽 아래로 움직이고, 별똥별은 그 오른쪽 위 바깥에서 출발
+.shootingFlight {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: shooting-star $shooting-cycle linear $shooting-first infinite;
+}
+.shootingStar {
+  position: absolute;
+  top: 2%;
+  left: 100%;
+  // 바깥(너비 0)에 걸려도 그림이 줄지 않게
+  width: max-content;
+  line-height: 0;
+}
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  0.4%,
+  2.2% {
+    opacity: 1;
+  }
+  #{$shooting-cross},
+  100% {
+    opacity: 0;
+    transform: translate(-70%, 28%);
   }
 }
 // 창문 전구: 짝수 · 홀수 번째가 번갈아 꺼짐 (켜진 전구 위에 어두운 칸을 덮음)

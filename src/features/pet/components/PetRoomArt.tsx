@@ -23,6 +23,7 @@ import {
 import { useTimeOfDay } from "../useTimeOfDay";
 import styles from "./PetPlayground.module.scss";
 import { ChristmasSky, WindowLights } from "./PetSleigh";
+import { ShootingStar } from "./PetStarry";
 
 /** A room drawing at the room's cell size, or at `cell` pixels per cell. */
 export function Pixels({ art, cell }: { art: PixelArt; cell?: number }) {
@@ -157,7 +158,8 @@ export function PetRoomArt({
   };
   // The whole Christmas set (I-075): snow, blinking lights, a sleigh flying by.
   // Not while decorating, when the room may be only a preview.
-  const christmas = !decorating && editionOf(placed) === "christmas";
+  const edition = decorating ? null : editionOf(placed);
+  const christmas = edition === "christmas";
   const room = roomStyles(look("room"));
   const windowArt = lookArt(look("window"), time);
   const rug = look("rug");
@@ -191,6 +193,7 @@ export function PetRoomArt({
         ),
       )}
       {christmas && <ChristmasSky />}
+      {edition === "star" && <ShootingStar />}
       {/* What Kkami wears is drawn on his canvas; this only marks where to pick it. */}
       {decorating && slot("outfit", styles.outfitSlot, null)}
     </>

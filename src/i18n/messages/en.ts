@@ -146,6 +146,7 @@ const en: Messages = {
       setEdition: {
         palace: "Place them all to turn the device into the palace edition",
         christmas: "Place them all to turn the device into Rudolph's sleigh",
+        star: "Place them all to turn the device into the starlit observatory edition",
         stage: "Place them all to turn the device into the VIP edition",
       },
       sets: {
@@ -547,6 +548,7 @@ const en: Messages = {
     edition: {
       palace: "Palace edition!",
       christmas: "Christmas edition!",
+      star: "Starlit observatory edition!",
       stage: "VIP edition!",
     },
     snow: {
@@ -597,6 +599,7 @@ const en: Messages = {
       edition: {
         palace: "The whole palace set is in: palace edition!",
         christmas: "The whole Christmas set is in: Christmas edition!",
+        star: "The whole starlit observatory set is in: starlit observatory edition!",
         stage: "The whole idol stage set is in: VIP edition!",
       },
       craft: "Made {object}",

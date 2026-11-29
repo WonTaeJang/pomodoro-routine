@@ -137,8 +137,8 @@ const STAGE = {
   bulb: "#fff3c4",
 };
 
-// 별빛 천문대 (별 조각, I-082): 밤하늘 남색, 놋쇠 금, 별빛
-const STARRY = {
+// 별빛 천문대 (별 조각, I-082): 밤하늘 남색, 놋쇠 금, 별빛. 에디션 그림(PetIcons)도 씀
+export const STARRY = {
   night: "#25335f",
   far: "#8f9cc8",
   brass: "#e0a52a",

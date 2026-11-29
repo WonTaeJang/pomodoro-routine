@@ -193,7 +193,7 @@ describe("VIP 조각 (아이돌 무대)", () => {
     ).toThrow(PetStorageError);
   });
 
-  it("에디션: 궁전·크리스마스·아이돌 무대 세트를 다 놓았을 때만, 하나라도 빠지면 없음", () => {
+  it("에디션: 궁전·크리스마스·별빛 천문대·아이돌 무대 세트를 다 놓았을 때만, 하나라도 빠지면 없음", () => {
     const stage = setById("stage").pieces;
     const christmas = setById("christmas").pieces;
     expect(editionOf(setById("palace").pieces)).toBe("palace");
@@ -205,6 +205,11 @@ describe("VIP 조각 (아이돌 무대)", () => {
     // Not VIP: the stage pieces are not shown, so no VIP edition.
     expect(editionOf(withoutVip(stage))).toBeNull();
     expect(editionOf(setById("cabin").pieces)).toBeNull();
+    // The starlit observatory: an edition now, not a colour (I-082).
+    const star = setById("star").pieces;
+    expect(editionOf({ ...star, bubble: "starBubble" })).toBe("star");
+    expect(editionOf({ ...star, window: "twigWindow" })).toBeNull();
+    expect(tintOf(star)).toBeNull();
   });
 
   it("색만 바뀌는 세트: 오두막·꽃·줄무늬를 다 놓았을 때만 본체 색, 에디션 세트와 겹치지 않음", () => {

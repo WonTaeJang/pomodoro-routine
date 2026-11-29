@@ -1,6 +1,7 @@
 import type { EditionId, Material, Slot } from "../furniture";
 import type { ItemId } from "../items";
 import type { DailyBox } from "../profile";
+import { STARRY } from "../roomArt";
 import { KKAMI_POSES, TREAT_ART } from "../run/runArt";
 import { WALK_GAME_COLORS, walkGameArt, type WalkGameId } from "../walkGames";
 
@@ -166,6 +167,18 @@ const STATUS = {
       ".P....P.",
     ],
     colors: RIBBON,
+  },
+  // 별빛 천문대 에디션 안내 (I-082): 반짝이는 금빛 별
+  star: {
+    rows: [
+      "...Y...y",
+      "..YWY...",
+      "YYYWYYY.",
+      ".YYYYY..",
+      ".YY.YY.y",
+      "Y.....Y.",
+    ],
+    colors: { Y: STARRY.brass, W: STARRY.glow, y: STARRY.brassLight },
   },
   // 크리스마스 에디션 안내 (I-075): 빨간 코 루돌프
   christmas: {
@@ -671,7 +684,7 @@ export function BoxIcon({
 export function EditionMark({
   edition,
 }: {
-  edition: Exclude<EditionId, "christmas">;
+  edition: Exclude<EditionId, "christmas" | "star">;
 }) {
   return edition === "palace" ? (
     <PixelIcon art={PALACE_CROWN} size={20} />
@@ -801,6 +814,74 @@ export function SleighArt({
       art={{ rows, colors: SLEIGH_COLORS }}
       size={rows.length * cell}
       cellClass={{ N: noseClass }}
+    />
+  );
+}
+
+// 별빛 천문대 에디션 (I-082): 본체 오른쪽 위 배지의 강아지 별자리(왼쪽을 보고 선 강아지:
+// 코·이마·늘어진 귀·등·말려 올라간 꼬리·앞발·뒷발), 방을 가끔 지나가는 별똥별
+const STARRY_COLORS = {
+  Y: STARRY.glow,
+  y: STARRY.brassLight,
+  o: STARRY.brass,
+  l: STARRY.line,
+  f: STARRY.far,
+};
+const DOG_CONSTELLATION = [
+  ".............................y..",
+  "....f.......................yYy.",
+  ".........y........f..........y..",
+  "........yYy..................l..",
+  ".......llyll..........f.....l...",
+  "......l.....y...............y...",
+  ".....y......ll.............l....",
+  "...ll.......l.l...........yl....",
+  ".yl..........l.ylllllylllyYy....",
+  "yYy..........l............y.....",
+  ".yll.........o............l.....",
+  "....lyl.....oYo...........l.....",
+  ".......lll.o.o............l....f",
+  "..........oYolllllllyll...l.....",
+  "...........o...........llly.....",
+  "...........l..............l.....",
+  "...........l..............l.....",
+  "..f........l.............l......",
+  "...........l.............l......",
+  "...........y.....f.......y......",
+  "..........yYy...........yYy.....",
+  "...........y.............y......",
+];
+/** Falling to the lower left: a bright head, its tail fading up and right. */
+const SHOOTING_STAR = [
+  "..............ttt",
+  "...........tttT..",
+  "........ssTTT....",
+  ".....sSSS........",
+  "..yyS............",
+  "YYy..............",
+  "Yy...............",
+];
+const SHOOTING_COLORS = {
+  Y: STARRY.glow,
+  y: STARRY.brassLight,
+  S: "rgb(246 210 100 / 80%)",
+  s: "rgb(246 210 100 / 60%)",
+  T: "rgb(246 210 100 / 40%)",
+  t: "rgb(246 210 100 / 20%)",
+};
+export function ConstellationArt({ cell = 2 }: { cell?: number }) {
+  return (
+    <PixelIcon
+      art={{ rows: DOG_CONSTELLATION, colors: STARRY_COLORS }}
+      size={DOG_CONSTELLATION.length * cell}
+    />
+  );
+}
+export function ShootingStarArt({ cell = 2 }: { cell?: number }) {
+  return (
+    <PixelIcon
+      art={{ rows: SHOOTING_STAR, colors: SHOOTING_COLORS }}
+      size={SHOOTING_STAR.length * cell}
     />
   );
 }

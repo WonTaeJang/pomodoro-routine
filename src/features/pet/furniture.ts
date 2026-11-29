@@ -300,10 +300,11 @@ export const SETS = [
       rug: "santaRug",
     },
   },
-  // 별 조각으로 만드는 별빛 천문대 세트 (I-082). 다 놓으면 본체가 밤하늘 남색
+  // 별 조각으로 만드는 별빛 천문대 세트 (I-082). 다 놓으면 별빛 천문대 에디션:
+  // 밤하늘 본체에 강아지 별자리 배지, 방에 가끔 별똥별
   {
     id: "star",
-    tint: true,
+    edition: true,
     pieces: {
       room: "starRoom",
       window: "starWindow",
@@ -338,10 +339,10 @@ export type RoomSet = (typeof SETS)[number];
 export type SetId = RoomSet["id"];
 /**
  * Sets that change the device: the palace edition (I-067), the Christmas
- * sleigh (I-075) and the VIP edition.
+ * sleigh (I-075), the starlit observatory (I-082) and the VIP edition.
  */
 export type EditionId = Extract<RoomSet, { edition: true }>["id"];
-/** Sets that only colour the device: cabin, floral, stripe and star. */
+/** Sets that only colour the device: cabin, floral and stripe. */
 export type TintId = Extract<RoomSet, { tint: true }>["id"];
 
 /**

@@ -31,6 +31,7 @@ import {
 import { PetGiftBox } from "./PetGiftBox";
 import { PetSnowBox } from "./PetSnowBox";
 import { DeviceSleigh } from "./PetSleigh";
+import { DeviceConstellation } from "./PetStarry";
 import { WalkMenu, WalkMenuPads, WalkMenuPick } from "./PetWalkMenu";
 import { useWalkMenu } from "../useWalkMenu";
 import { PetRunScreen, RunHudBar, RunPads } from "./PetRun";
@@ -222,7 +223,8 @@ function PetRoom({ retry }: { retry: () => void }) {
     openBox(true);
   }
 
-  // A whole edition set placed (palace, idol stage): the device changes.
+  // A whole edition set placed (palace, Christmas, starlit observatory, idol
+  // stage): the device changes.
   const edition = useDeviceEdition(vip);
   useEffect(() => {
     if (edition.notice) addLog({ kind: "edition", edition: edition.notice });
@@ -675,10 +677,12 @@ function PetRoom({ retry }: { retry: () => void }) {
 
 /**
  * What an edition adds to the device: a mark on its top edge (crown,
- * ribbon), or the whole sleigh around it (Christmas).
+ * ribbon), the whole sleigh around it (Christmas), or the constellation
+ * badge on its corner (starlit observatory).
  */
 function EditionDecor({ edition }: { edition: EditionId }) {
   if (edition === "christmas") return <DeviceSleigh />;
+  if (edition === "star") return <DeviceConstellation />;
   return (
     <span
       className={styles.editionMark}
