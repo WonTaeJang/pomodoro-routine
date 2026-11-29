@@ -37,8 +37,10 @@ import {
   hasSnow,
   receiveSnow,
   snowWaiting,
+  isPetProfile,
   makeFurniture,
   materialsLeft,
+  MAX_FINDS_PER_WALK,
   placeFurniture,
   type PetProfile,
 } from "./profile";
@@ -264,6 +266,15 @@ describe("VIP 선물 상자", () => {
     expect(pet.walks).toBe(1);
     expect(pet.walksOnDay).toBe(1);
     expect(materialsLeft(pet)).toMatchObject({ star: 1, leaf: 2, ball: 1 });
+    // Kept and read back: more items than walks, up to a run's stars each.
+    expect(isPetProfile(pet)).toBe(true);
+    expect(decodePet(encode(15, pet))).toEqual(pet);
+    const tooMany = applyPending(pet, [
+      ...Array.from({ length: MAX_FINDS_PER_WALK }, (_, i) =>
+        careEntry({ kind: "bonus", item: "leaf" }, at + 10 + i),
+      ),
+    ]);
+    expect(isPetProfile(tooMany)).toBe(false);
     // A bonus is a walk find: never the star piece.
     expect(
       readCare({

@@ -19,6 +19,7 @@ import {
   STAMP_LIFT,
   type Thing,
 } from "./runCourse";
+import { MAX_FINDS_PER_WALK } from "../profile";
 import { pilot } from "./runPilot";
 import {
   bumpPace,
@@ -508,6 +509,8 @@ describe("장애물 달리기 한 판 (I-077, 단계 I-080)", () => {
     const quit = { ...state, cleared: false, stamps: 2 } as RunState;
     expect(stars(quit)).toBe(2);
     expect(stars({ ...state, stamps: 9 } as RunState)).toBe(STAGES.length);
+    // A run's stars are the most extra finds a walk can keep (I-081).
+    expect(STAGES.length).toBe(MAX_FINDS_PER_WALK);
   });
 
   it("목도리는 다음 부딪힘 한 번을 힘·속도 그대로 막아 주고 사라짐", () => {

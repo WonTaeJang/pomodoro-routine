@@ -103,6 +103,11 @@ export const NO_GIFTS = { gifts: 0, giftDay: null } as const;
 export const GIFT_EACH = 1;
 /** Walk items in each VIP gift box. */
 export const GIFT_TOTAL = ITEMS.length * GIFT_EACH;
+/**
+ * Most extra finds one walk can bring (I-081): an obstacle run brings one
+ * for each star, a star a stage (run/runStages.ts, five stages).
+ */
+export const MAX_FINDS_PER_WALK = 5;
 /** What a record from before snow boxes starts with. */
 export const NO_SNOW = { snows: 0, snowDay: null } as const;
 /** The boxes that come to the room once a day: snow (I-074), VIP gift (I-070). */
@@ -407,6 +412,15 @@ export function isLegacyPetProfile(value: unknown): value is LegacyPetProfile {
   );
 }
 
+/**
+ * One item a walk and a gift box's worth each, plus up to a run's stars a
+ * walk: star finds are not counted on their own.
+ */
+function hasPossibleFinds(items: number, walks: number, gifts: number) {
+  const extra = items - walks - gifts * GIFT_TOTAL;
+  return extra >= 0 && extra <= walks * MAX_FINDS_PER_WALK;
+}
+
 export function isPetProfile(value: unknown): value is PetProfile {
   if (!isLegacyPetProfile(value)) return false;
   const p = value as Partial<PetProfile>;
@@ -419,8 +433,8 @@ export function isPetProfile(value: unknown): value is PetProfile {
     isItemCounts(p.items) &&
     isBoxes(p.gifts, p.giftDay) &&
     isBoxes(p.snows, p.snowDay) &&
-    // Every item came from a walk or a gift box.
-    totalItems(p.items) === p.walks! + p.gifts! * GIFT_TOTAL &&
+    // Every item came from a walk, a gift box or a run's stars.
+    hasPossibleFinds(totalItems(p.items!), p.walks!, p.gifts!) &&
     Number.isSafeInteger(p.itemsSeen) &&
     p.itemsSeen! >= 0 &&
     p.itemsSeen! <= totalItems(p.items!) &&
