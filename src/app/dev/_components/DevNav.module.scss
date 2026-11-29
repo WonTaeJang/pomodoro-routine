@@ -1,0 +1,52 @@
+@use "../../../styles/mixins";
+
+// 개발자 페이지 위쪽 이동 막대 (개발 전용)
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 1080px;
+  margin: var(--space-4) auto 0;
+  padding: 0 var(--space-4);
+}
+.label {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.08em;
+}
+.list {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+.link {
+  @include mixins.focus-ring;
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+  &[aria-current="page"] {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
+    font-weight: var(--font-weight-bold);
+  }
+}
