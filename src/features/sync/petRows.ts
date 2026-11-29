@@ -52,7 +52,7 @@ export function toHistoryRow(
     day: care.day,
     at: toIso(care.at),
     count: care.count,
-    item: care.kind === "walks" ? care.item : null,
+    item: care.kind === "walks" || care.kind === "bonus" ? care.item : null,
     furniture:
       care.kind === "craft" || care.kind === "place" ? care.furniture : null,
     slot: care.kind === "place" ? care.slot : null,

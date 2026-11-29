@@ -24,7 +24,8 @@ end $$;
 
 alter table public.pet_game_history
 add constraint pet_game_history_kind_check check (
-  (kind = 'walks' and item is not null and furniture is null and slot is null)
+  -- 'bonus'는 pet-run.sql의 장애물 달리기 별 보상. 이 파일을 다시 실행해도 빠지지 않게 함께 둡니다
+  (kind in ('walks', 'bonus') and item is not null and furniture is null and slot is null)
   or (kind = 'craft' and furniture is not null and item is null and slot is null)
   or (kind = 'place' and slot is not null and item is null)
   or (kind in ('pats', 'snacks', 'seen', 'gift', 'snow') and item is null and furniture is null and slot is null)

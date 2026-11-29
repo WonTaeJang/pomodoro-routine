@@ -309,6 +309,20 @@ const ITEM_ART = {
     ],
     colors: { "#": "#8a7f72", w: "#fbf8f1", r: "#d9534f", s: "#ddd3c2" },
   },
+  // 별 조각 (I-081, 시안 C): 반짝 꼬리를 단 별똥별. 장애물 달리기마다 하나.
+  star: {
+    rows: [
+      "......#.",
+      "..##.#o#",
+      ".#oo#.#.",
+      "#oyyo#..",
+      "#oyyo#..",
+      ".#oo#...",
+      "..##....",
+      "........",
+    ],
+    colors: { "#": "#e0a52a", o: "#f6d264", y: "#fff6cc" },
+  },
 } satisfies Record<ItemId, Pixels>;
 
 const silhouette = ({ rows, colors }: Pixels): Pixels => ({

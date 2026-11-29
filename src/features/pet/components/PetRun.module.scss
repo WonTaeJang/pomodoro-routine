@@ -258,9 +258,10 @@ $hurt: #d0383a;
     transform: scale(1.12);
   }
 }
+// 도착 · 부딪힘 · 최고 기록 한 줄
 .stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-1-5);
   width: 100%;
   margin: 2px 0 0;
@@ -277,22 +278,61 @@ $hurt: #d0383a;
   }
   dd {
     margin: 1px 0 0;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 }
-.found {
+// 가지고 온 것 (I-081, 시안 B): 아이템 상자 같은 칸에 아이콘, 여러 개면 개수 뱃지.
+// 별 조각 칸은 노랗게. 별 다섯 개를 다 모아도 한 줄에 들어감.
+.rewards {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  gap: 5px;
   width: 100%;
-  margin: 0;
   padding-top: var(--space-1-5);
   border-top: 2px dashed $card-line;
-  font-size: 12px;
-  font-weight: 700;
+}
+.rewardsTitle {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: device.$lcd-text-muted;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: device.$lcd-wall;
+  &[data-star] {
+    background: #fff1c2;
+    box-shadow: inset 0 0 0 2px #f2c94c;
+  }
+}
+.tileCount {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: device.$lcd-text;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 15px;
 }
 
 // 헤더 오른쪽: 힘(뼈다귀 게이지)과 점수

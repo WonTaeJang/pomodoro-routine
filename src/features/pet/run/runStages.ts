@@ -1,6 +1,7 @@
 // 장애물 달리기 단계 (I-080): 한 판은 1단계부터 쉬지 않고 이어 달림. 단계마다 배경과
 // 장애물이 다르고, 단계 끝 문 앞의 밥그릇이 힘을 다 채움. 마지막 단계 끝엔 골인.
-// 한 단계는 35~45초쯤: 힘을 채우는 먹이는 단계마다 정해진 자리에 1~2개뿐.
+// 한 단계는 20초쯤: 힘을 채우는 먹이는 단계마다 정해진 자리에 1~2개뿐. 단계마다 발자국
+// 도장 하나가 숨어 있고, 하나를 주울 때마다 별 하나 (한 판에 최대 다섯 개).
 import type { FoodKind, ObstacleKind, TreatKind } from "./runArt";
 
 export type StageId = 1 | 2 | 3 | 4 | 5;
@@ -38,7 +39,7 @@ export type Stage = {
   /** One more food high over a hard obstacle: worth the risk (0 to 1 along the stage). */
   riskyFoodAt: readonly number[];
   riskyOver: ObstacleKind;
-  /** Tomato timers, scarves and the three paw stamps (0 to 1 along the stage). */
+  /** Tomato timers, scarves and the stage's paw stamp, its star (0 to 1 along the stage). */
   tomatoAt: readonly number[];
   scarfAt: readonly number[];
   stampAt: readonly number[];
@@ -263,7 +264,7 @@ export const STAGES: readonly Stage[] = [
     id: 1,
     scenery: "park",
     accent: "#7fb069",
-    length: 11000,
+    length: 5500,
     pace: 1,
     drain: 1,
     food: "snack",
@@ -272,7 +273,7 @@ export const STAGES: readonly Stage[] = [
     riskyOver: "bench",
     tomatoAt: [],
     scarfAt: [],
-    stampAt: [0.2, 0.5, 0.82],
+    stampAt: [0.55],
     stampOver: "rock",
     warmUp: 900,
     gentle: PARK_EASY.filter((chunk) => chunk.id !== "puddle"),
@@ -286,16 +287,16 @@ export const STAGES: readonly Stage[] = [
     id: 2,
     scenery: "beach",
     accent: "#4fa6cc",
-    length: 12000,
+    length: 6300,
     pace: 1.1,
-    drain: 1.4,
+    drain: 1.3,
     food: "melon",
     foodAt: [0.3, 0.68],
     riskyFoodAt: [],
     riskyOver: "boards",
     tomatoAt: [0.5],
     scarfAt: [],
-    stampAt: [0.18, 0.48, 0.8],
+    stampAt: [0.6],
     stampOver: "starfish",
     warmUp: 600,
     easy: BEACH_EASY,
@@ -308,9 +309,9 @@ export const STAGES: readonly Stage[] = [
     id: 3,
     scenery: "forest",
     accent: "#e8894a",
-    length: 12500,
+    length: 7000,
     pace: 1.2,
-    drain: 1.6,
+    drain: 1.45,
     food: "potato",
     // One on the way, one over a tent for the brave.
     foodAt: [0.38],
@@ -318,7 +319,7 @@ export const STAGES: readonly Stage[] = [
     riskyOver: "tent",
     tomatoAt: [],
     scarfAt: [0.25],
-    stampAt: [0.15, 0.52, 0.86],
+    stampAt: [0.62],
     stampOver: "stump",
     warmUp: 600,
     easy: CAMP_EASY,
@@ -331,16 +332,16 @@ export const STAGES: readonly Stage[] = [
     id: 4,
     scenery: "night",
     accent: "#8a78d0",
-    length: 13000,
+    length: 7500,
     pace: 1.28,
-    drain: 1.8,
+    drain: 1.6,
     food: "jerky",
     foodAt: [0.4],
     riskyFoodAt: [0.72],
     riskyOver: "crates",
     tomatoAt: [0.56],
     scarfAt: [0.22],
-    stampAt: [0.16, 0.5, 0.86],
+    stampAt: [0.62],
     stampOver: "boxes",
     warmUp: 600,
     easy: NIGHT_EASY,
@@ -353,16 +354,16 @@ export const STAGES: readonly Stage[] = [
     id: 5,
     scenery: "snow",
     accent: "#7fa8d8",
-    length: 13500,
+    length: 8100,
     pace: 1.36,
-    drain: 2,
+    drain: 1.75,
     food: "porridge",
     foodAt: [0.42],
     riskyFoodAt: [0.74],
     riskyOver: "snowman",
     tomatoAt: [],
     scarfAt: [0.2],
-    stampAt: [0.16, 0.5, 0.84],
+    stampAt: [0.6],
     stampOver: "pile",
     warmUp: 600,
     easy: SNOW_EASY,

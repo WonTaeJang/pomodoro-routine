@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { setById } from "../furniture";
+import { countEach, type WalkItemId } from "../items";
 import type { PetLogEntry } from "../usePetLog";
 import {
   HeartItemIcon,
@@ -42,6 +43,8 @@ function EntryIcon({ entry }: { entry: PetLogEntry }) {
     case "found":
     case "skipped":
       return <ItemIcon item={entry.item} size={12} />;
+    case "runBonus":
+      return <ItemIcon item={entry.items[0]} size={12} />;
     case "level":
       return <HeartItemIcon size={11} />;
     case "stamp":
@@ -63,6 +66,14 @@ function EntryIcon({ entry }: { entry: PetLogEntry }) {
 
 function EntryText({ entry }: { entry: PetLogEntry }) {
   const t = useTranslations("pet");
+  // Walk finds in words, the same ones counted once: "나뭇잎 2개·꽃".
+  const findsText = (items: readonly WalkItemId[]) =>
+    countEach(items)
+      .map(([item, count]) => {
+        const name = t(`items.${item}.name`);
+        return count > 1 ? t("run.findMany", { name, count }) : name;
+      })
+      .join(t("run.findJoin"));
   switch (entry.kind) {
     case "pat":
       return (
@@ -91,6 +102,11 @@ function EntryText({ entry }: { entry: PetLogEntry }) {
     case "run":
       return t(entry.record ? "log.runRecord" : "log.run", {
         count: entry.score,
+      });
+    case "runBonus":
+      return t("log.runBonus", {
+        count: entry.stars,
+        items: findsText(entry.items),
       });
     case "snackLimit":
       return t("log.snackLimit", { count: entry.count });

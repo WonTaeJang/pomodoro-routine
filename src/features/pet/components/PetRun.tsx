@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent, type Ref } from "react";
 import { useTranslations } from "use-intl";
 import { VisuallyHidden } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import type { ItemId } from "../items";
+import { countEach, STAR_PIECE, type ItemId, type WalkItemId } from "../items";
 import { STAMPS_PER_STAGE } from "../run/runGame";
 import { STAGES, type StageId } from "../run/runStages";
 import type { RunHud, RunPhase, RunResult } from "../run/useRunGame";
@@ -21,6 +21,8 @@ import room from "./PetPlayground.module.scss";
 import styles from "./PetRun.module.scss";
 
 const sceneryOf = (stage: StageId) => STAGES[stage - 1].scenery;
+/** A slot in the header for each stage's paw stamp. */
+const STAMP_SLOTS = STAGES.length * STAMPS_PER_STAGE;
 
 /** The run on the device screen (I-077): the canvas and what sits over it. */
 export function PetRunScreen({
@@ -28,6 +30,7 @@ export function PetRunScreen({
   hud,
   result,
   item,
+  bonus,
   bindCanvas,
   onPress,
 }: {
@@ -35,6 +38,8 @@ export function PetRunScreen({
   hud: RunHud;
   result: RunResult | null;
   item: ItemId | null;
+  /** Walk finds the stars brought (I-081). */
+  bonus: readonly WalkItemId[];
   bindCanvas: Ref<HTMLCanvasElement>;
   onPress: () => void;
 }) {
@@ -91,7 +96,7 @@ export function PetRunScreen({
       )}
       {phase === "result" && result && (
         <div className={styles.dim}>
-          <RunResultCard result={result} item={item} />
+          <RunResultCard result={result} item={item} bonus={bonus} />
         </div>
       )}
     </div>
@@ -137,11 +142,16 @@ function RunProgress({ hud }: { hud: RunHud }) {
   );
 }
 
-function RunStars({ count }: { count: number }) {
+/** The star piece first, then each walk find once with how many. */
+const broughtHome = (item: ItemId | null, bonus: readonly WalkItemId[]) =>
+  countEach<ItemId>(item ? [item, ...bonus] : bonus);
+
+/** One star for each stage's paw stamp found. */
+function RunStars({ count, total }: { count: number; total: number }) {
   const t = useTranslations("pet.run");
   return (
-    <p className={styles.stars} aria-label={t("stars", { count })}>
-      {[0, 1, 2].map((i) => (
+    <p className={styles.stars} aria-label={t("stars", { count, total })}>
+      {Array.from({ length: total }, (_, i) => (
         <span key={i} data-on={i < count} aria-hidden="true">
           ★
         </span>
@@ -153,17 +163,20 @@ function RunStars({ count }: { count: number }) {
 function RunResultCard({
   result,
   item,
+  bonus,
 }: {
   result: RunResult;
   item: ItemId | null;
+  bonus: readonly WalkItemId[];
 }) {
   const t = useTranslations("pet");
+  const rewards = broughtHome(item, bonus);
   return (
     <section className={styles.card} aria-labelledby="run-result-title">
       <h2 id="run-result-title" className={styles.cardTitle}>
         {t(result.cleared ? "run.clearedTitle" : "run.resultTitle")}
       </h2>
-      <RunStars count={result.stars} />
+      <RunStars count={result.stars} total={result.starsTotal} />
       <div className={styles.cardTop}>
         <RunTiredIcon />
         <div>
@@ -188,34 +201,45 @@ function RunResultCard({
           </dd>
         </div>
         <div>
-          <dt>{t("run.stamps")}</dt>
-          <dd>
-            {t("run.stampCount", {
-              count: result.stamps,
-              total: result.stampsTotal,
-            })}
-          </dd>
-        </div>
-        <div>
-          <dt>{t("run.kibbles")}</dt>
-          <dd>{t("run.kibbleCount", { count: result.kibbles })}</dd>
+          <dt>{t("run.bumps")}</dt>
+          <dd>{t("run.bumpCount", { count: result.bumps })}</dd>
         </div>
         <div>
           <dt>{t("run.best")}</dt>
           <dd>{t("run.points", { count: result.best })}</dd>
         </div>
       </dl>
-      {item && (
-        <p className={styles.found}>
-          <ItemIcon item={item} size={20} />
-          {t("run.found", { object: t(`items.${item}.object`) })}
-        </p>
+      {/* What Kkami brought: the star piece, then a walk find per star (I-081). */}
+      {rewards.length > 0 && (
+        <div className={styles.rewards}>
+          <h3 className={styles.rewardsTitle}>{t("run.brought")}</h3>
+          <ul className={styles.tiles}>
+            {rewards.map(([kind, count]) => (
+              <li
+                key={kind}
+                className={styles.tile}
+                data-star={kind === STAR_PIECE || undefined}
+                aria-label={t("run.itemCount", {
+                  name: t(`items.${kind}.name`),
+                  count,
+                })}
+              >
+                <ItemIcon item={kind} size={22} />
+                {count > 1 && (
+                  <b className={styles.tileCount} aria-hidden="true">
+                    ×{count}
+                  </b>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );
 }
 
-/** The header while running: energy bar, items, this stage's stamps and the score (the status is read out only). */
+/** The header while running: energy bar, items, the paw stamps (stars) found and the score (the status is read out only). */
 export function RunHudBar({ hud, status }: { hud: RunHud; status: string }) {
   const t = useTranslations("pet.run");
   const percent = Math.round(Math.max(0, Math.min(1, hud.energy)) * 100);
@@ -255,10 +279,10 @@ export function RunHudBar({ hud, status }: { hud: RunHud; status: string }) {
           role="img"
           aria-label={t("stampsHere", {
             count: hud.stamps,
-            total: STAMPS_PER_STAGE,
+            total: STAMP_SLOTS,
           })}
         >
-          {Array.from({ length: STAMPS_PER_STAGE }, (_, i) => (
+          {Array.from({ length: STAMP_SLOTS }, (_, i) => (
             <RunStampIcon key={i} found={i < hud.stamps} />
           ))}
         </span>

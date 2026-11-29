@@ -7,7 +7,6 @@ import { drawRun, fitRunCanvas } from "./runDraw";
 import {
   createRun,
   jump,
-  meters,
   points,
   progress,
   runFinished,
@@ -28,18 +27,15 @@ import { STAGES, type StageId } from "./runStages";
 export type RunPhase = "ready" | "running" | "paused" | "ending" | "result";
 export type RunResult = {
   score: number;
-  meters: number;
-  kibbles: number;
   best: number;
   record: boolean;
   /** The stage reached, and whether Kkami got through the goal. */
   stage: StageId;
   cleared: boolean;
-  stamps: number;
-  stampsTotal: number;
-  bumps: number;
-  /** 0 to 3 (none without the goal). */
+  /** Paw stamps found (one a stage), out of STAGES.length. */
   stars: number;
+  starsTotal: number;
+  bumps: number;
 };
 export type RunHud = {
   energy: number;
@@ -48,7 +44,7 @@ export type RunHud = {
   stage: StageId;
   /** Stages done so far, with the one under way as a fraction. */
   progress: number;
-  /** Stamps found in this stage (of STAMPS_PER_STAGE). */
+  /** Paw stamps (stars) found so far, of STAGES.length. */
   stamps: number;
   /** The tomato timer's time left, 0 to 1 (0: not on). */
   slow: number;
@@ -74,7 +70,7 @@ const hudOf = (state: RunState): RunHud => ({
   hurt: state.t - state.hitAt < 0.5,
   stage: stageId(state),
   progress: progress(state),
-  stamps: Math.min(STAMPS_PER_STAGE, state.stageStamps),
+  stamps: stars(state),
   slow: state.slow / SLOW.time,
   scarf: state.scarf,
 });
@@ -194,16 +190,13 @@ export function useRunGame(events: Events) {
         const record = saveBest(score);
         const done: RunResult = {
           score,
-          meters: meters(state),
-          kibbles: state.kibbles,
           best: Math.max(before, score),
           record,
           stage: stageId(state),
           cleared: state.cleared,
-          stamps: state.stamps,
-          stampsTotal: STAGES.length * STAMPS_PER_STAGE,
-          bumps: state.bumps,
           stars: stars(state),
+          starsTotal: STAGES.length * STAMPS_PER_STAGE,
+          bumps: state.bumps,
         };
         setResult(done);
         setPhase("result");

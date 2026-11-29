@@ -51,6 +51,7 @@ const SAMPLE_VALUES = {
   walks: 11,
   kinds: 5,
   stage: 2,
+  items: "나뭇잎·꽃",
   paw: () => "🐾",
   nowrap: (chunks: string) => chunks,
   terms: (chunks: string) => chunks,

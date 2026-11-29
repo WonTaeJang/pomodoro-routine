@@ -1,5 +1,5 @@
 import { affinityDay, isDayKey } from "./affinity";
-import { isItemId, type ItemId } from "./items";
+import { isItemId, isWalkItemId, type ItemId, type WalkItemId } from "./items";
 import {
   isFurnitureId,
   isSlot,
@@ -7,6 +7,7 @@ import {
   type Slot,
 } from "./furniture";
 import {
+  addFinds,
   addPats,
   addSnacks,
   addWalks,
@@ -22,6 +23,8 @@ import {
 export type CareInput =
   | { kind: "pats" | "snacks" }
   | { kind: "walks"; item: ItemId }
+  /** A walk find that is not a walk: one per star of an obstacle run (I-081). */
+  | { kind: "bonus"; item: WalkItemId }
   /** The items found when the box was opened. */
   | { kind: "seen"; count: number }
   | { kind: "craft"; furniture: FurnitureId }
@@ -39,6 +42,7 @@ export type PendingCare = {
 } & (
   | { kind: "pats" | "snacks" | "seen" | "gift" | "snow" }
   | { kind: "walks"; item: ItemId }
+  | { kind: "bonus"; item: WalkItemId }
   | { kind: "craft"; furniture: FurnitureId }
   | { kind: "place"; slot: Slot; furniture: FurnitureId | null }
 );
@@ -61,6 +65,10 @@ export function readCare(value: unknown): PendingCare | null {
       return { ...base, kind: c.kind };
     case "walks":
       return isItemId(c.item) ? { ...base, kind: c.kind, item: c.item } : null;
+    case "bonus":
+      return isWalkItemId(c.item)
+        ? { ...base, kind: c.kind, item: c.item }
+        : null;
     case "craft":
       return isFurnitureId(c.furniture)
         ? { ...base, kind: c.kind, furniture: c.furniture }
@@ -80,7 +88,7 @@ export function careEntry(input: CareInput, at: number): PendingCare {
 }
 
 const itemOf = (care: PendingCare) =>
-  care.kind === "walks" ? care.item : undefined;
+  care.kind === "walks" || care.kind === "bonus" ? care.item : undefined;
 function sameBatch(a: PendingCare, b: PendingCare) {
   if (a.kind !== b.kind) return false;
   switch (a.kind) {
@@ -133,6 +141,8 @@ export function applyPending(
         return addSnacks(pet, entry.count, entry.at, entry.day);
       case "walks":
         return addWalks(pet, entry.item, entry.count, entry.at, entry.day);
+      case "bonus":
+        return addFinds(pet, entry.item, entry.count, entry.at);
       case "seen":
         return seeItems(pet, entry.count);
       case "craft":

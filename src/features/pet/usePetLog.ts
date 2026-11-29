@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AFFINITY_PER_SNACK } from "./affinity";
-import type { ItemId } from "./items";
+import type { ItemId, WalkItemId } from "./items";
 import type { EditionId, FurnitureId, LookId, SetId, Slot } from "./furniture";
 import { petStore } from "./store";
 
@@ -19,6 +19,8 @@ export type PetLogEvent =
   /** The obstacle run (I-077): off, and how it went. */
   | { kind: "runOut" }
   | { kind: "run"; score: number; record: boolean }
+  /** The walk finds its stars brought (I-081). */
+  | { kind: "runBonus"; stars: number; items: readonly WalkItemId[] }
   | { kind: "craft"; furniture: FurnitureId }
   | { kind: "place"; slot: Slot; look: LookId }
   | { kind: "set"; set: SetId };

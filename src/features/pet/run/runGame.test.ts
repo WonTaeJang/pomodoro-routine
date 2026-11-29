@@ -210,7 +210,7 @@ describe("장애물 달리기 코스 (I-077, 단계 I-080)", () => {
     }
   }, 60_000);
 
-  it("한 단계는 35~45초쯤", () => {
+  it("한 단계는 20초쯤", () => {
     for (let seed = 1; seed <= 10; seed++) {
       const state = createRun(seed);
       const enter: number[] = [0];
@@ -222,8 +222,8 @@ describe("장애물 달리기 코스 (I-077, 단계 I-080)", () => {
       }
       enter.push(state.overAt!);
       for (let i = 1; i < enter.length; i++) {
-        expect(enter[i] - enter[i - 1]).toBeGreaterThan(30);
-        expect(enter[i] - enter[i - 1]).toBeLessThan(45);
+        expect(enter[i] - enter[i - 1]).toBeGreaterThan(17);
+        expect(enter[i] - enter[i - 1]).toBeLessThan(24);
       }
     }
   }, 60_000);
@@ -490,25 +490,24 @@ describe("장애물 달리기 한 판 (I-077, 단계 I-080)", () => {
       return cruise(state);
     };
     expect(later(2)).toBeGreaterThan(entry);
-    expect(later(20)).toBeCloseTo(TUNING.max * STAGES[1].pace, 5);
+    // Top speed within the stage (it gains 5 px/s each second).
+    expect(later(8)).toBeCloseTo(TUNING.max * STAGES[1].pace, 5);
+    expect(state.stage).toBe(1);
     // A stage drains faster than the one before.
     expect(STAGES[1].drain).toBeGreaterThan(STAGES[0].drain);
   });
 
-  it("골인하면 멈춰 앉고 결과로, 별은 골인·두 번 이하 부딪힘·도장 모두", () => {
+  it("골인하면 멈춰 앉고 결과로, 별은 단계마다 하나인 발자국 도장 수 (최대 5개)", () => {
     const state = play(8);
     expect(state.cleared).toBe(true);
     expect(runFinished(state)).toBe(true);
     expect(state.speed).toBe(0);
     expect(kkamiPose(state)).toBe("tired");
-    expect(stars(state)).toBe(state.stamps === STAGES.length * 3 ? 3 : 2);
-    const quit = createRun(8);
-    stepRun(quit, 3);
-    stopRun(quit);
-    expect(stars(quit)).toBe(0);
-    const bumpy = { ...state, bumps: 3, stamps: STAGES.length * 3 } as RunState;
-    expect(stars(bumpy)).toBe(2);
-    expect(stars({ ...bumpy, bumps: 0 } as RunState)).toBe(3);
+    expect(stars(state)).toBe(state.stamps);
+    // Stars count whether or not Kkami reaches the goal.
+    const quit = { ...state, cleared: false, stamps: 2 } as RunState;
+    expect(stars(quit)).toBe(2);
+    expect(stars({ ...state, stamps: 9 } as RunState)).toBe(STAGES.length);
   });
 
   it("목도리는 다음 부딪힘 한 번을 힘·속도 그대로 막아 주고 사라짐", () => {

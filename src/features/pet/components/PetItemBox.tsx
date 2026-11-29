@@ -11,7 +11,7 @@ import {
   VisuallyHidden,
 } from "@/components/ui";
 import { cx } from "@/lib/cx";
-import { ITEMS } from "../items";
+import { ITEMS, STAR_PIECE } from "../items";
 import {
   recipesFor,
   isSeasonal,
@@ -165,8 +165,9 @@ export function PetItemBox({
 }
 
 /**
- * What is left of each material: walk items, level hearts, paw stamps and,
- * once one has come, snowflakes (marked as a season's).
+ * What is left of each material: walk items, star pieces from the obstacle
+ * run, level hearts, paw stamps and, once one has come, snowflakes (marked
+ * as a season's).
  */
 function MaterialsTab({
   pet,
@@ -181,6 +182,7 @@ function MaterialsTab({
 }) {
   const t = useTranslations("pet.items");
   const heartsEarned = levelHearts(pet.affinity.points) > 0;
+  const starFound = (pet.items[STAR_PIECE] ?? 0) > 0;
   return (
     <ul className={styles.grid}>
       {ITEMS.map(({ id }) => {
@@ -194,6 +196,17 @@ function MaterialsTab({
           />
         );
       })}
+      {/* 장애물 달리기마다 하나 (I-081). 얻는 곳을 알 수 있게 이름은 처음부터 보임 */}
+      <BoxSlot
+        icon={<ItemIcon item={STAR_PIECE} size={30} unknown={!starFound} />}
+        name={t("star.name")}
+        count={
+          starFound
+            ? t("count", { count: left[STAR_PIECE] ?? 0 })
+            : t("starLocked")
+        }
+        found={starFound}
+      />
       <BoxSlot
         icon={<HeartItemIcon size={23} unknown={!heartsEarned} />}
         name={heartsEarned ? t("heart.name") : null}

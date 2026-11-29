@@ -20,6 +20,7 @@ import {
   RUN,
   runFinished,
   stageId,
+  stars,
   stepRun,
   thingBox,
   TUNING,
@@ -71,7 +72,7 @@ function statsOf(state: RunState): LabStats {
     kibbles: state.kibbles,
     piece: span ? `${span.id} · ${LEVEL[span.level]}` : "출발선",
     stage: stageId(state),
-    stamps: state.stageStamps,
+    stamps: stars(state),
     slow: state.slow,
     cleared: state.cleared,
   };

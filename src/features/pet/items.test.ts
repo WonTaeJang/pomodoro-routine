@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  countEach,
   isItemCounts,
+  isItemId,
+  isWalkItemId,
   itemPercent,
   itemRarity,
   ITEMS,
   pickItem,
+  STAR_PIECE,
   totalItems,
 } from "./items";
 import {
@@ -190,5 +194,24 @@ describe("하루 산책 횟수", () => {
       expect(() => decodePet(encode(6, { ...v5, ...broken }))).toThrow(
         PetStorageError,
       );
+  });
+
+  it("별 조각은 재료지만 산책에서는 나오지 않음 (I-081)", () => {
+    expect(isItemId(STAR_PIECE)).toBe(true);
+    expect(isWalkItemId(STAR_PIECE)).toBe(false);
+    expect(isItemCounts({ star: 2, leaf: 1 })).toBe(true);
+    for (let i = 0; i < 200; i++)
+      expect(pickItem(() => i / 200)).not.toBe(STAR_PIECE);
+  });
+});
+
+describe("countEach", () => {
+  it("counts each item once, in the order first seen", () => {
+    expect(countEach([STAR_PIECE, "leaf", "flower", "leaf"])).toEqual([
+      [STAR_PIECE, 1],
+      ["leaf", 2],
+      ["flower", 1],
+    ]);
+    expect(countEach([])).toEqual([]);
   });
 });

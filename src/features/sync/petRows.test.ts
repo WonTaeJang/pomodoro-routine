@@ -13,6 +13,8 @@ describe("pet history rows", () => {
     { kind: "snacks" },
     { kind: "seen", count: 3 },
     { kind: "walks", item: "leaf" },
+    { kind: "walks", item: "star" },
+    { kind: "bonus", item: "flower" },
     { kind: "craft", furniture: "twigWindow" },
     { kind: "place", slot: "window", furniture: "twigWindow" },
     { kind: "place", slot: "rug", furniture: null },

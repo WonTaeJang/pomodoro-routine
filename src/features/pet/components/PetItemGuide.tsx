@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { Dialog } from "@/components/ui";
-import { ITEMS, itemPercent, itemRarity } from "../items";
+import { ITEMS, itemPercent, itemRarity, STAR_PIECE } from "../items";
 import { GIFT_EACH, SNOW_EACH } from "../profile";
 import {
   BoxIcon,
@@ -44,6 +44,11 @@ export function PetItemGuide({
             })}
           />
         ))}
+        <GuideRow
+          icon={<ItemIcon item={STAR_PIECE} size={26} />}
+          name={t("star.name")}
+          how={t("guide.star")}
+        />
         <GuideRow
           icon={<HeartItemIcon size={20} />}
           name={t("heart.name")}

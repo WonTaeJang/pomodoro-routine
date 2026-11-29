@@ -66,7 +66,7 @@ export const TUNING: Readonly<RunTuning> = {
   graze: 2,
   hit: 0.2,
   snack: 0.3,
-  drain: 0.02,
+  drain: 0.035,
   slow: 0.35,
 };
 
@@ -105,8 +105,8 @@ export const UNITS_PER_METER = 10;
 export const SLOW = { time: 3, rate: 0.5, ease: 0.25 };
 /** Manhole steam: puffs for `on` of every `period` s (game time), with a warning wisp first. */
 export const STEAM = { period: 1.6, on: 0.8, warn: 0.35 };
-/** A stamp for each spot in each stage. */
-export const STAMPS_PER_STAGE = 3;
+/** One paw stamp hides in each stage: each one found is a star. */
+export const STAMPS_PER_STAGE = 1;
 
 export type RunState = {
   /** Read every step, so the test page can turn it mid-run. */
@@ -140,9 +140,8 @@ export type RunState = {
   firstStage: number;
   stageAt: number;
   entry: number;
-  /** Paw stamps in all, and in this stage. */
+  /** Paw stamps found (each one a star). */
   stamps: number;
-  stageStamps: number;
   /** Real seconds of the tomato timer left. */
   slow: number;
   /** When a treat was last eaten, and which (for its sparkle). */
@@ -188,7 +187,6 @@ export function createRun(
     stageAt: 0,
     entry: tune.start * STAGES[first].pace,
     stamps: 0,
-    stageStamps: 0,
     slow: 0,
     ateAt: -Infinity,
     ate: null,
@@ -409,7 +407,6 @@ function eat(state: RunState, kind: TreatKind) {
   else if (kind === "tomato") state.slow = SLOW.time;
   else if (kind === "stamp") {
     state.stamps++;
-    state.stageStamps++;
     state.score += RUN.points.stamp;
   } else {
     state.snacks++;
@@ -432,7 +429,6 @@ function pass(state: RunState) {
   state.entry = cruise(state);
   state.stage++;
   state.stageAt = state.t;
-  state.stageStamps = 0;
 }
 
 /** A thing's far (right) end along the path. */
@@ -599,11 +595,8 @@ export function progress(state: RunState) {
   );
 }
 
-/** Stars for the run: through the goal, then two bumps or fewer, then every stamp. */
-export function stars(state: RunState) {
-  if (!state.cleared) return 0;
-  const all = (STAGES.length - state.firstStage) * STAMPS_PER_STAGE;
-  return 1 + (state.bumps <= 2 ? 1 : 0) + (state.stamps >= all ? 1 : 0);
-}
+/** Stars for the run: one for each stage's paw stamp found (up to one a stage). */
+export const stars = (state: RunState) =>
+  Math.min(STAGES.length * STAMPS_PER_STAGE, state.stamps);
 
 export const stageId = (state: RunState): StageId => stageOf(state).id;

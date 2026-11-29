@@ -183,10 +183,30 @@ export function addWalks(
   day = affinityDay(now),
 ): PetProfile {
   const daily = countForDay(pet.walkDay, pet.walksOnDay, day, amount);
+  return addFinds(
+    {
+      ...pet,
+      ...(daily && { walkDay: daily[0], walksOnDay: daily[1] }),
+      walks: pet.walks + amount,
+    },
+    item,
+    amount,
+    now,
+  );
+}
+
+/**
+ * Extra walk finds that are not a walk (I-081): one for each star of an
+ * obstacle run. They add to the items only, not to walks or the day's count.
+ */
+export function addFinds(
+  pet: PetProfile,
+  item: ItemId,
+  amount: number,
+  now: number,
+): PetProfile {
   return {
     ...pet,
-    ...(daily && { walkDay: daily[0], walksOnDay: daily[1] }),
-    walks: pet.walks + amount,
     items: { ...pet.items, [item]: (pet.items[item] ?? 0) + amount },
     updatedAt: Math.max(now, pet.updatedAt),
   };

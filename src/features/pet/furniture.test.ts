@@ -42,7 +42,7 @@ import {
   placeFurniture,
   type PetProfile,
 } from "./profile";
-import { appendCare, applyPending, careEntry } from "./pendingCare";
+import { appendCare, applyPending, careEntry, readCare } from "./pendingCare";
 import { decodePet, PetStorageError } from "./repository";
 import type { ItemId } from "./items";
 
@@ -250,6 +250,30 @@ describe("VIP 선물 상자", () => {
     expect(receiveGift(got, 11, DAY)).toBe(got);
     expect(receiveGift(got, 11, "2026-11-20")).toBe(got);
     expect(receiveGift(got, 12, NEXT).gifts).toBe(2);
+  });
+
+  it("장애물 달리기: 별 조각은 산책 1번의 재료, 별 보너스는 산책으로 세지 않는 재료 (I-081)", () => {
+    const at = Date.parse("2026-11-29T09:00");
+    const pet = applyPending(withItems({}), [
+      careEntry({ kind: "walks", item: "star" }, at),
+      careEntry({ kind: "bonus", item: "leaf" }, at + 1),
+      careEntry({ kind: "bonus", item: "leaf" }, at + 2),
+      careEntry({ kind: "bonus", item: "ball" }, at + 3),
+    ]);
+    expect(pet.items).toEqual({ star: 1, leaf: 2, ball: 1 });
+    expect(pet.walks).toBe(1);
+    expect(pet.walksOnDay).toBe(1);
+    expect(materialsLeft(pet)).toMatchObject({ star: 1, leaf: 2, ball: 1 });
+    // A bonus is a walk find: never the star piece.
+    expect(
+      readCare({
+        ...careEntry({ kind: "bonus", item: "leaf" }, at),
+        item: "star",
+      }),
+    ).toBeNull();
+    expect(readCare(careEntry({ kind: "bonus", item: "leaf" }, at))).toEqual(
+      careEntry({ kind: "bonus", item: "leaf" }, at),
+    );
   });
 
   it("두 기기에서 같은 날 열어도 합치면 한 번", () => {
@@ -470,10 +494,15 @@ describe("가구 저장 형식", () => {
     expect(decodePet(encode(7, pet))).toEqual(pet);
   });
 
-  it("v15 이상은 새 버전이라 건드리지 않음", () => {
-    expect(() => decodePet(encode(15, withItems({ leaf: 1 })))).toThrow(
+  it("v16 이상은 새 버전이라 건드리지 않음", () => {
+    expect(() => decodePet(encode(16, withItems({ leaf: 1 })))).toThrow(
       PetStorageError,
     );
+  });
+
+  it("v15는 별 조각을 재료로 읽음 (I-081)", () => {
+    const pet = withItems({ star: 2, leaf: 1 });
+    expect(decodePet(encode(15, pet))).toEqual(pet);
   });
 
   it.each<Partial<PetProfile>>([

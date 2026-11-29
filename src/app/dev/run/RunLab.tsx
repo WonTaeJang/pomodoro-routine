@@ -401,7 +401,7 @@ export function RunLab() {
         ["부딪힘 · 과자", `${stats.bumps}번 · ${stats.kibbles}개`],
         [
           "단계 · 도장",
-          `${stageName(stats.stage - 1)} · ${stats.stamps}/3${stats.cleared ? " · 골인" : ""}`,
+          `${stageName(stats.stage - 1)} · 별 ${stats.stamps}/${STAGES.length}${stats.cleared ? " · 골인" : ""}`,
         ],
         ["지금 조각", stats.piece],
         [
