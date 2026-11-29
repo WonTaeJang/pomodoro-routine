@@ -119,6 +119,19 @@ function BubbleDecor({ look }: { look: LookId }) {
           <BubbleTail />
         </>
       );
+    case "starBubble":
+      // A gold sparkle on the top left, a crescent moon on the top right.
+      return (
+        <>
+          <Decor place="sparkleTopLeft">
+            <BubbleDecorIcon decor="sparkle" size={14} />
+          </Decor>
+          <Decor place="moonTopRight">
+            <BubbleDecorIcon decor="moon" size={8} />
+          </Decor>
+          <BubbleTail />
+        </>
+      );
     case "cheerBubble":
       // A fan's cheer sign: sparkles on two corners, held up on a stick.
       return (

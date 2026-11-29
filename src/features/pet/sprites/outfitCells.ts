@@ -271,6 +271,36 @@ const santaResting = (rects: readonly RectSpec[]) =>
     return y % 16 === 0 && x === 208 ? "#b23034" : SANTA_RED;
   });
 
+// --- Star cape (별 조각, I-082): night blue strewn with gold stars, open at
+// the front, a star clasp --
+const CAPE = {
+  blue: "#34479a",
+  star: "#f6d264",
+  brass: "#e0a52a",
+  glow: "#fff6cc",
+};
+const capeCloth = (x: number, y: number) =>
+  ((x / C) * 3 + (y / C) * 5) % 11 === 0 ? CAPE.star : CAPE.blue;
+const capeStanding = (rects: readonly RectSpec[]) =>
+  shirt(rects, { top: 180, bottom: 212 }, (x, y) => {
+    if (y === 180) return CAPE.brass; // the collar
+    if (y === 212) return CAPE.star; // the points of the hem
+    // The clasp: a little star under the chin.
+    if (x === 180 && y === 184) return CAPE.glow;
+    if (Math.abs(x - 180) + Math.abs(y - 184) === C) return CAPE.star;
+    // The front edges, trimmed in gold.
+    if (x === 168 || x === 192) return CAPE.brass;
+    return capeCloth(x, y);
+  }).filter(
+    ([x, y]) =>
+      // Open at the front below the collar, the hem in points.
+      (y <= 188 || x <= 168 || x >= 192) && (y < 212 || (x / C) % 3 === 1),
+  );
+const capeResting = (rects: readonly RectSpec[]) =>
+  shirt(rects, { top: 192, bottom: 220, left: 200 }, (x, y) => {
+    return x === 200 ? CAPE.brass : capeCloth(x, y);
+  });
+
 export const WORN_LOOKS = [
   "brownHat",
   "ginghamBib",
@@ -278,6 +308,7 @@ export const WORN_LOOKS = [
   "checkShirt",
   "coneCollar",
   "santaSuit",
+  "starCape",
 ] as const;
 export type WornLook = (typeof WORN_LOOKS)[number];
 
@@ -318,6 +349,7 @@ export function outfits(body: {
       resting: shift(grid(104, 136, HAT, HAT_COLORS), ORIGIN.restingHead),
     },
     onBody("santaSuit", santaStanding(standing), santaResting(lying)),
+    onBody("starCape", capeStanding(standing), capeResting(lying)),
     onBody("ginghamBib", bib.upright, bib.resting),
     onBody("creamScarf", scarf.upright, scarf.resting),
     onBody("checkShirt", shirtStanding(standing), shirtResting(lying)),

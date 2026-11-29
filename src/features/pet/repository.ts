@@ -46,7 +46,7 @@ export interface LocalPetRepository extends PetRepository {
   updateRecord(change: (record: PetRecord) => PetRecord): Promise<PetRecord>;
 }
 
-const VERSION = 15;
+const VERSION = 16;
 /** 저장 형식 버전. 계정(pet_game.version)에도 같은 값을 씀 */
 export const PET_STORAGE_VERSION = VERSION;
 
@@ -55,8 +55,9 @@ export const PET_STORAGE_VERSION = VERSION;
  * (past pats cannot earn affinity retroactively) and v1–2 no treats; v3 has
  * no walks or items; v4 no furniture; v5 no daily walk count; v8 and older
  * no daily treat count. v7 (walls, floors, rugs), v8 (outfits), v10
- * (speech bubbles) and v11 (the palace set) have the shape of v6 but
- * furniture that older builds would not know.
+ * (speech bubbles), v11 (the palace set) and v16 (the starlit observatory
+ * set) have the shape of the format before them but furniture that older
+ * builds would not know.
  */
 function missingFields(version: number, pet: LegacyPetProfile) {
   return {

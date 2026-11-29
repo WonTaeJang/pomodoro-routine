@@ -179,6 +179,11 @@ const en: Messages = {
           to: "the idol stage set",
           intro: "A sparkling stage, lights on",
         },
+        star: {
+          name: "Starlit observatory set",
+          to: "the starlit observatory set",
+          intro: "A night room twinkling with gold stars",
+        },
       },
       short: "Not enough",
       decorate: "Decorate the room",
@@ -370,6 +375,36 @@ const en: Messages = {
           name: "Christmas bubble",
           object: "a Christmas bubble",
           to: "the Christmas bubble",
+        },
+        starRoom: {
+          name: "Constellation wall",
+          object: "a constellation wall",
+          to: "the constellation wall",
+        },
+        starWindow: {
+          name: "Stargazing window",
+          object: "a stargazing window",
+          to: "the stargazing window",
+        },
+        telescopePot: {
+          name: "Little telescope",
+          object: "a little telescope",
+          to: "the little telescope",
+        },
+        starRug: {
+          name: "Constellation rug",
+          object: "a constellation rug",
+          to: "the constellation rug",
+        },
+        starCape: {
+          name: "Star cape",
+          object: "a star cape",
+          to: "the star cape",
+        },
+        starBubble: {
+          name: "Night sky bubble",
+          object: "a night sky bubble",
+          to: "the night sky bubble",
         },
         cheerBubble: {
           name: "Cheer sign bubble",

@@ -137,16 +137,61 @@ const STAGE = {
   bulb: "#fff3c4",
 };
 
+// 별빛 천문대 (별 조각, I-082): 밤하늘 남색, 놋쇠 금, 별빛
+const STARRY = {
+  night: "#25335f",
+  far: "#8f9cc8",
+  brass: "#e0a52a",
+  brassLight: "#f6d264",
+  brassShade: "#a8792a",
+  glow: "#fff6cc",
+  panel: "#2e2a52",
+  panelLight: "#37325f",
+  deep: "#1b1f3d",
+  floor: "#34406e",
+  floorLight: "#3a4777",
+  seam: "#26305a",
+  rug: "#2c3a6e",
+  line: "#5a6aa8",
+  /** The deep sky through the stargazing window, darker than the wall. */
+  sky: ["#10162e", "#141a37", "#181f41", "#1c244b", "#212a55"],
+};
+/** The moon in a night window. */
+const MOON = "#f3e7b5";
+
+/**
+ * A plus-shaped twinkle: `glow` on one of `points`, `arm` (if any) next to
+ * one, otherwise null.
+ */
+function twinkle(
+  x: number,
+  y: number,
+  points: readonly (readonly number[])[],
+  { glow = STARRY.glow, arm = STARRY.brassLight as string | null } = {},
+) {
+  for (const [px, py] of points) {
+    const away = Math.abs(x - px) + Math.abs(y - py);
+    if (away === 0) return glow;
+    if (away === 1 && arm) return arm;
+  }
+  return null;
+}
+
 type WindowLook = SlotLook<"window">;
 /** Windows whose glass has a round top. */
 const ARCHED = new Set<WindowLook>(["stoneWindow", "palaceWindow"]);
+/** The stargazing window's glass is round and wider, in a thin brass ring. */
+const ROUND = { x: 7.5, y: 9.5, r: 5.7, frame: 1 };
 /** Windows made for dark walls: a see-through shadow. */
 const DARK_WALL_WINDOWS = new Set<WindowLook>([
   "palaceWindow",
   "lightstickWindow",
+  "starWindow",
 ]);
 
 function inPane(look: WindowLook, x: number, y: number) {
+  if (look === "starWindow")
+    return Math.hypot(x + 0.5 - ROUND.x, y + 0.5 - ROUND.y) <= ROUND.r;
   if (x < PANE.x0 || x > PANE.x1 || y < PANE.y0 || y > PANE.y1) return false;
   if (!ARCHED.has(look)) return true;
   // Arched top: a half circle as wide as the glass.
@@ -178,6 +223,13 @@ const frameColor: Record<WindowLook, (x: number, y: number) => string> = {
         : STAGE.violet,
   // White-painted wood, flat: a shaded corner would melt into the wall's shadow.
   christmasWindow: () => WHITE_PAINT,
+  // A brass ring, lit from the top left.
+  starWindow: (x, y) =>
+    x + y < 11
+      ? STARRY.brassLight
+      : x + y > 21
+        ? STARRY.brassShade
+        : STARRY.brass,
 };
 const barColor: Record<WindowLook, string> = {
   plainWindow: CREAM,
@@ -187,6 +239,7 @@ const barColor: Record<WindowLook, string> = {
   palaceWindow: GOLD,
   lightstickWindow: STAGE.violet,
   christmasWindow: WHITE_PAINT,
+  starWindow: STARRY.brass,
 };
 type Trim = [x: number, y: number, color: string];
 /** The Christmas window's string lights, left to right. */
@@ -283,6 +336,40 @@ const TRIM: Record<WindowLook, Trim[]> = {
     [7, 12, "#d0383a"],
     ...Array.from({ length: 13 }, (_, i): Trim => [1 + i, 17, SNOW]),
   ],
+  // A brass star on top of the ring.
+  starWindow: [
+    [7, 0, STARRY.brassLight],
+    [6, 1, STARRY.brassLight],
+    [7, 1, STARRY.glow],
+    [8, 1, STARRY.brassLight],
+    [7, 2, STARRY.brass],
+  ],
+};
+/** Stars seen through the stargazing window: gold sparkles and far dots. */
+const WINDOW_STARS = {
+  sparkles: [
+    [4, 6],
+    [4, 12],
+  ],
+  far: [
+    [6, 4],
+    [12, 11],
+    [10, 13],
+    [9, 15],
+    [11, 6],
+  ],
+  // A crescent moon in the top right pane, opening to the right.
+  moon: [
+    [10, 4],
+    [11, 4],
+    [9, 5],
+    [10, 5],
+    [9, 6],
+    [9, 7],
+    [10, 7],
+    [10, 8],
+    [11, 8],
+  ],
 };
 /** Snow-covered hills outside the Christmas window: white tops, shaded below. */
 const snowHill = (top: boolean, time: TimeOfDay) =>
@@ -297,7 +384,8 @@ const SNOWFALL = [
 ];
 
 export function windowArt(look: WindowLook, time: TimeOfDay): PixelArt {
-  const cells = windowCells(look, time);
+  // Through the stargazing window it is always night.
+  const cells = windowCells(look, look === "starWindow" ? "night" : time);
   if (look === "palaceWindow") return drapeCurtains(cells);
   return toArt(cells, WINDOW_WIDTH, WINDOW_HEIGHT);
 }
@@ -309,9 +397,10 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
       cells.set(`${x},${y}`, color);
   };
   const glass = (x: number, y: number) => inPane(look, x, y);
+  const width = look === "starWindow" ? ROUND.frame : FRAME;
   const nearGlass = (x: number, y: number) => {
-    for (let dy = -FRAME; dy <= FRAME; dy++)
-      for (let dx = -FRAME; dx <= FRAME; dx++)
+    for (let dy = -width; dy <= width; dy++)
+      for (let dx = -width; dx <= width; dx++)
         if (glass(x + dx, y + dy)) return true;
     return false;
   };
@@ -326,11 +415,17 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
       if (solid(x - 1, y - 1) && !solid(x, y))
         set(x, y, DARK_WALL_WINDOWS.has(look) ? SHEER_SHADOW : SHADOW);
 
-  const { sky, hill } = SKY[time];
+  const { sky, hill } =
+    look === "starWindow" ? { ...SKY.night, sky: STARRY.sky } : SKY[time];
   const rows = PANE.y1 - PANE.y0 + 1;
-  for (let y = PANE.y0; y <= PANE.y1; y++)
-    for (let x = PANE.x0; x <= PANE.x1; x++)
-      paint(x, y, sky[Math.floor(((y - PANE.y0) / rows) * sky.length)]);
+  // Over every cell: the round glass reaches past the usual pane.
+  const band = (y: number) =>
+    Math.max(
+      0,
+      Math.min(sky.length - 1, Math.floor(((y - PANE.y0) / rows) * sky.length)),
+    );
+  for (let y = 0; y < WINDOW_HEIGHT; y++)
+    for (let x = 0; x < WINDOW_WIDTH; x++) paint(x, y, sky[band(y)]);
 
   if (time === "day") {
     for (let y = 4; y <= 6; y++)
@@ -352,6 +447,14 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
     for (let y = 10; y <= 12; y++)
       for (let x = 8; x <= 10; x++) paint(x, y, y < 11 ? "#f6a65f" : "#ef8a52");
     for (let x = 8; x <= 11; x++) paint(x, 7, "#f4b8a0");
+  } else if (look === "starWindow") {
+    for (const [x, y] of WINDOW_STARS.far) paint(x, y, STARRY.far);
+    for (const [x, y] of WINDOW_STARS.moon) paint(x, y, MOON);
+    for (let y = 0; y < WINDOW_HEIGHT; y++)
+      for (let x = 0; x < WINDOW_WIDTH; x++) {
+        const sparkle = twinkle(x, y, WINDOW_STARS.sparkles);
+        if (sparkle) paint(x, y, sparkle);
+      }
   } else {
     for (const [x, y] of [
       [9, 4],
@@ -363,7 +466,7 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
       [9, 7],
       [10, 7],
     ])
-      paint(x, y, "#f3e7b5");
+      paint(x, y, MOON);
     for (const [x, y] of [
       [4, 4],
       [5, 7],
@@ -374,7 +477,7 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
   }
   const snowy = look === "christmasWindow";
   if (look === "lightstickWindow") paintCrowd(paint, time);
-  else
+  else if (look !== "starWindow")
     HILL_TOP.forEach((top, i) => {
       const x = PANE.x0 + i;
       for (let y = top; y <= PANE.y1; y++)
@@ -391,8 +494,8 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
   for (let y = 0; y < WINDOW_HEIGHT; y++)
     for (let x = 0; x < WINDOW_WIDTH; x++)
       if (frame(x, y)) set(x, y, frameColor[look](x, y));
-  for (let y = PANE.y0; y <= PANE.y1; y++) paint(BAR.x, y, barColor[look]);
-  for (let x = PANE.x0; x <= PANE.x1; x++) paint(x, BAR.y, barColor[look]);
+  for (let y = 0; y < WINDOW_HEIGHT; y++) paint(BAR.x, y, barColor[look]);
+  for (let x = 0; x < WINDOW_WIDTH; x++) paint(x, BAR.y, barColor[look]);
   for (const [x, y, color] of TRIM[look]) set(x, y, color);
   return cells;
 }
@@ -654,6 +757,45 @@ export const POTS: Record<
       b: WINE,
     },
   },
+  // A brass and silver telescope on a wooden tripod, looking up at the stars.
+  telescopePot: {
+    rows: [
+      "...........gg.",
+      "..........gyyg",
+      ".........gggg.",
+      "........lmmd..",
+      ".......lmmd...",
+      "......gggg....",
+      ".....lmmdG....",
+      "....lmmdGGG...",
+      "...lmmd.GGG...",
+      "..gggg...b....",
+      ".ee.....ttT...",
+      "ee......ttT...",
+      ".......t.tT...",
+      ".......t.tT...",
+      "......t..t.T..",
+      "......t..t.T..",
+      ".....t...t.T..",
+      ".....t...t..T.",
+      "....t....t..T.",
+      "....t....t..T.",
+      "...t.....t...T",
+      "...t.....t...T",
+    ],
+    colors: {
+      g: STARRY.brass,
+      y: STARRY.glow,
+      l: "#dfe5f5",
+      m: "#aeb9dc",
+      d: "#6f7cab",
+      G: "#c4892a",
+      b: "#8a5a2a",
+      e: "#4a4f6a",
+      t: "#7a5232",
+      T: "#5a3b22",
+    },
+  },
   // Outlined so it stands out on the pastel stage: a silver head, a gold
   // band, a thick stand tied with a pink bow, a gold base.
   standMicPot: {
@@ -745,6 +887,26 @@ const HEART = [".#.#.", "#####", ".###.", "..#.."];
 
 /** A holly sprig and a small star for the Christmas wall. */
 const HOLLY = ["gg...gg", ".gdrdg.", "..rrr.."];
+/** The constellation wall's stars, in a 36 x 30 tile: few and uneven. */
+const STAR_WALL = {
+  sparkles: [
+    [6, 6],
+    [25, 20],
+  ],
+  gold: [
+    [30, 5],
+    [14, 25],
+  ],
+  far: [
+    [17, 3],
+    [33, 13],
+    [3, 17],
+    [12, 13],
+    [22, 9],
+    [29, 27],
+    [7, 28],
+  ],
+};
 const XSTAR = [".#.", "###", ".#."];
 
 export const ROOMS: Record<RoomLook, RoomSurfaces> = {
@@ -876,6 +1038,40 @@ export const ROOMS: Record<RoomLook, RoomSurfaces> = {
       }),
     },
   },
+  // Night sky: gold sparkles and far stars over a plum wainscot with brass
+  // stars; night-blue boards.
+  starRoom: {
+    wall: {
+      tile: pattern(
+        36,
+        30,
+        (x, y) =>
+          twinkle(x, y, STAR_WALL.sparkles) ??
+          twinkle(x, y, STAR_WALL.gold, {
+            glow: STARRY.brassLight,
+            arm: null,
+          }) ??
+          twinkle(x, y, STAR_WALL.far, { glow: STARRY.far, arm: null }) ??
+          STARRY.night,
+      ),
+      edge: pattern(12, 11, (x, y) => {
+        if (y === 0) return STARRY.brass;
+        if (y === 1) return STARRY.brassShade;
+        if (y === 10 || x === 0) return STARRY.deep;
+        // A brass star stud on each panel.
+        const stud = twinkle(x, y, [[6, 5]], { arm: STARRY.brass });
+        return stud ?? (y === 2 ? STARRY.panelLight : STARRY.panel);
+      }),
+    },
+    floor: {
+      edge: strip([STARRY.deep]),
+      tile: pattern(18, 8, (x, y) => {
+        const board = Math.floor(y / 4);
+        if (y % 4 === 3 || (x + (board ? 9 : 0)) % 18 === 0) return STARRY.seam;
+        return board ? STARRY.floorLight : STARRY.floor;
+      }),
+    },
+  },
   // Violet LED wall with gold sparkles and pink hearts over a row of stage
   // lights; a glossy black stage with a pink neon edge.
   stageRoom: {
@@ -979,6 +1175,17 @@ function tasselRug(
   };
 }
 
+/** Within half a cell of the line from `a` to `b`. */
+function nearSegment(x: number, y: number, a: number[], b: number[]) {
+  const [ax, ay] = a;
+  const [bx, by] = b;
+  const along =
+    ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) /
+    ((bx - ax) ** 2 + (by - ay) ** 2);
+  const t = Math.max(0, Math.min(1, along));
+  return Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y) < 0.5;
+}
+
 const RUGS: Record<RugLook, (width: number, height: number) => Paint> = {
   // The starting rug: the room's own CSS draws it; this is for small pictures.
   plainRug: (w, h) =>
@@ -1052,6 +1259,29 @@ const RUGS: Record<RugLook, (width: number, height: number) => Paint> = {
       if ((x * 3 + y * 5) % 11 === 0) return "#f6e9e4";
       return r > 0.66 ? "#a82e2b" : "#c2403b";
     }),
+  // Night blue in a brass rim, with a constellation of gold stars.
+  starRug: (w, h) => {
+    const stars = [
+      [0.2, 0.45],
+      [0.38, 0.7],
+      [0.55, 0.32],
+      [0.78, 0.58],
+    ].map(([fx, fy]) => [Math.round(fx * w), Math.round(fy * (h - 1))]);
+    // Stars only twinkle on the floor-sized rug; small ones are dots.
+    const arm = h > 8 ? STARRY.brassLight : null;
+    const onLine = (x: number, y: number) =>
+      stars.slice(1).some((to, i) => nearSegment(x, y, stars[i], to));
+    return oval(w, h, (r, _, x, y) => {
+      if (r > 1) return null;
+      if (r > 0.88) return (x + y) % 2 ? STARRY.brass : STARRY.brassLight;
+      if (r > 0.8) return STARRY.deep;
+      const star = twinkle(x, y, stars, { arm });
+      if (star) return star;
+      if (onLine(x, y)) return STARRY.line;
+      if ((x * 7 + y * 13) % 23 === 0) return STARRY.far;
+      return STARRY.rug;
+    });
+  },
   // A dark stage circle ringed with lights, a gold star in the middle.
   centerStageRug: (w, h) =>
     oval(w, h, (r, angle, x) => {
@@ -1106,6 +1336,7 @@ const BUBBLE_INK: Record<BubbleLook, BubbleInk> = {
   stampBubble: { line: "#c8664a", paper: "#fff6e2", text: "#9c6a4a" },
   cheerBubble: { line: "#ff4f9a", paper: "#fff0f7", text: "#d0508e" },
   christmasBubble: { line: "#c8373a", paper: "#fffaf3", text: "#b46a5e" },
+  starBubble: { line: STARRY.brass, paper: STARRY.night, text: STARRY.glow },
 };
 const HEART_MARK = ["#.#", "###", ".#."];
 /** 16 x 12: the box (rows 0–8) and its tail below. */
@@ -1157,6 +1388,11 @@ function bubbleArt(look: BubbleLook): PixelArt {
       if ((y === 0 && (x === 1 || x === 3)) || (y === 1 && x === 2))
         return "#2f6b45";
       if (y === 1 && (x === 1 || x === 3)) return "#d0383a";
+    }
+    if (look === "starBubble") {
+      // A star on the top right.
+      const star = twinkle(x, y, [[13, 2]]);
+      if (star) return star;
     }
     if (look === "gameBubble") {
       const ring = (x === 1 || x === 14 || y === 1 || y === 7) && !edge;

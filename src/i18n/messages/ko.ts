@@ -176,6 +176,11 @@ const ko = {
           to: "아이돌 무대 세트로",
           intro: "조명이 켜진 반짝이는 무대",
         },
+        star: {
+          name: "별빛 천문대 세트",
+          to: "별빛 천문대 세트로",
+          intro: "금빛 별자리가 반짝이는 밤의 방",
+        },
       },
       short: "재료 부족",
       decorate: "방 꾸미기",
@@ -359,6 +364,37 @@ const ko = {
           name: "크리스마스 말풍선",
           object: "크리스마스 말풍선을",
           to: "크리스마스 말풍선으로",
+        },
+        // 별빛 천문대 (별 조각, I-082)
+        starRoom: {
+          name: "별자리 벽지",
+          object: "별자리 벽지를",
+          to: "별자리 벽지로",
+        },
+        starWindow: {
+          name: "별 보는 둥근 창",
+          object: "별 보는 둥근 창을",
+          to: "별 보는 둥근 창으로",
+        },
+        telescopePot: {
+          name: "작은 망원경",
+          object: "작은 망원경을",
+          to: "작은 망원경으로",
+        },
+        starRug: {
+          name: "별자리 러그",
+          object: "별자리 러그를",
+          to: "별자리 러그로",
+        },
+        starCape: {
+          name: "별 망토",
+          object: "별 망토를",
+          to: "별 망토로",
+        },
+        starBubble: {
+          name: "밤하늘 말풍선",
+          object: "밤하늘 말풍선을",
+          to: "밤하늘 말풍선으로",
         },
         cheerBubble: {
           name: "응원 피켓 말풍선",

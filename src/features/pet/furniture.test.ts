@@ -109,10 +109,10 @@ describe("가구 만들기", () => {
     expect(looksFor("rug", [])).toEqual(["plainRug"]);
   });
 
-  it("자리마다 만들 것이 4개씩(크리스마스 1개 더), 재료 조합은 서로 다름", () => {
+  it("자리마다 만들 것이 5개씩(별빛 천문대 포함, 크리스마스 1개 더), 재료 조합은 서로 다름", () => {
     for (const slot of SLOTS) {
-      expect(recipesFor(slot, false)).toHaveLength(4);
-      expect(recipesFor(slot, true)).toHaveLength(5);
+      expect(recipesFor(slot, false)).toHaveLength(5);
+      expect(recipesFor(slot, true)).toHaveLength(6);
     }
     for (const { need } of RECIPES)
       expect(Object.values(need).reduce((a, b) => a + b, 0)).toBe(3);
@@ -505,10 +505,22 @@ describe("가구 저장 형식", () => {
     expect(decodePet(encode(7, pet))).toEqual(pet);
   });
 
-  it("v16 이상은 새 버전이라 건드리지 않음", () => {
-    expect(() => decodePet(encode(16, withItems({ leaf: 1 })))).toThrow(
+  it("v17 이상은 새 버전이라 건드리지 않음", () => {
+    expect(() => decodePet(encode(17, withItems({ leaf: 1 })))).toThrow(
       PetStorageError,
     );
+  });
+
+  it("v16은 별빛 천문대 조각을 만들고 놓은 채로 저장·복원 (I-082)", () => {
+    const pet = placeFurniture(
+      makeFurniture(withItems({ star: 2, pinecone: 1 }), "starRoom", 0),
+      "room",
+      "starRoom",
+      0,
+    );
+    expect(pet.items.star).toBe(2);
+    expect(pet.spent).toEqual({ star: 2, pinecone: 1 });
+    expect(decodePet(encode(16, pet))).toEqual(pet);
   });
 
   it("v15는 별 조각을 재료로 읽음 (I-081)", () => {
@@ -531,7 +543,10 @@ describe("가구 저장 형식", () => {
 
 describe("말풍선 (발바닥 도장)", () => {
   it("발바닥 도장 1개와 아이템 2개, 도장은 받은 만큼만 남은 재료에 들어감", () => {
-    for (const piece of recipesFor("bubble", false))
+    // Except the night sky bubble, made from star pieces (I-082).
+    for (const piece of recipesFor("bubble", false).filter(
+      (p) => p.id !== "starBubble",
+    ))
       expect((piece.need as Record<string, number>).stamp).toBe(1);
     const pet = withItems({ flower: 2, leaf: 1 });
     expect(materialsLeft(pet).stamp).toBeUndefined();

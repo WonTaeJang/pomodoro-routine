@@ -28,8 +28,9 @@ export type MaterialCounts = Partial<Record<Material, number>>;
  * Speech bubbles take a paw stamp and two finds (I-066), and so does the
  * palace set: one more wall, window, pot and rug (I-067). The Christmas
  * pieces take two snowflakes from the winter snow boxes and a find (I-074,
- * season). The idol stage and its cheer sign bubble are never made: VIP
- * accounts have them (vip).
+ * season). The starlit observatory pieces take two star pieces from the
+ * obstacle run and a find (I-082). The idol stage and its cheer sign bubble
+ * are never made: VIP accounts have them (vip).
  */
 export const FURNITURE = [
   { id: "twigWindow", slot: "window", need: { twig: 2, leaf: 1 } },
@@ -92,6 +93,13 @@ export const FURNITURE = [
     need: { snow: 2, stone: 1 },
     season: "winter",
   },
+  // 별빛 천문대 (별 조각, I-082)
+  { id: "starRoom", slot: "room", need: { star: 2, pinecone: 1 } },
+  { id: "starWindow", slot: "window", need: { star: 2, twig: 1 } },
+  { id: "telescopePot", slot: "pot", need: { star: 2, stone: 1 } },
+  { id: "starRug", slot: "rug", need: { star: 2, ball: 1 } },
+  { id: "starCape", slot: "outfit", need: { star: 2, flower: 1 } },
+  { id: "starBubble", slot: "bubble", need: { star: 2, leaf: 1 } },
   { id: "stageRoom", slot: "room", need: {}, vip: true },
   { id: "lightstickWindow", slot: "window", need: {}, vip: true },
   { id: "standMicPot", slot: "pot", need: {}, vip: true },
@@ -292,6 +300,17 @@ export const SETS = [
       rug: "santaRug",
     },
   },
+  // 별 조각으로 만드는 별빛 천문대 세트 (I-082). 다 놓으면 본체가 밤하늘 남색
+  {
+    id: "star",
+    tint: true,
+    pieces: {
+      room: "starRoom",
+      window: "starWindow",
+      pot: "telescopePot",
+      rug: "starRug",
+    },
+  },
   // VIP 계정에만 보임 (조각을 만들지 않고 처음부터 가짐). 다 놓으면 VIP 에디션
   {
     id: "stage",
@@ -322,7 +341,7 @@ export type SetId = RoomSet["id"];
  * sleigh (I-075) and the VIP edition.
  */
 export type EditionId = Extract<RoomSet, { edition: true }>["id"];
-/** Sets that only colour the device: cabin, floral and stripe. */
+/** Sets that only colour the device: cabin, floral, stripe and star. */
 export type TintId = Extract<RoomSet, { tint: true }>["id"];
 
 /**

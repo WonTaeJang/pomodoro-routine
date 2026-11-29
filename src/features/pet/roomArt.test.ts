@@ -47,7 +47,9 @@ describe("창밖 시간대", () => {
   });
 
   it("창틀은 그대로, 창밖만 시간대마다 다름", () => {
-    for (const look of FURNITURE.filter((p) => p.slot === "window")
+    for (const look of FURNITURE.filter(
+      (p) => p.slot === "window" && p.id !== "starWindow",
+    )
       .map((p) => p.id as string)
       .concat(DEFAULT_LOOK.window)) {
       const drawings = TIMES.map((time) => cells(lookArt(look as never, time)));
@@ -57,6 +59,12 @@ describe("창밖 시간대", () => {
         new Set(drawings.map((d) => [...d.values()].sort().join())).size,
       ).toBe(TIMES.length);
     }
+  });
+
+  it("별 보는 둥근 창 너머는 언제나 밤하늘 (I-082)", () => {
+    const night = cells(lookArt("starWindow", "night"));
+    for (const time of TIMES)
+      expect(cells(lookArt("starWindow", time))).toEqual(night);
   });
 });
 
@@ -88,9 +96,13 @@ describe("창문·화분 도트", () => {
     expect(cells(palace).get("1,1")).toBe("#b3243a"); // a curtain
   });
 
-  it("화분은 모두 같은 크기(크리스마스트리만 크게)이고 정해진 색만 씀", () => {
+  it("화분은 모두 같은 크기(크리스마스트리·망원경만 크게)이고 정해진 색만 씀", () => {
+    const tall: Record<string, [number, number]> = {
+      christmasTree: [31, 19],
+      telescopePot: [22, 14],
+    };
     for (const [look, { rows, colors }] of Object.entries(POTS)) {
-      const [height, width] = look === "christmasTree" ? [31, 19] : [16, 12];
+      const [height, width] = tall[look] ?? [16, 12];
       expect(rows).toHaveLength(height);
       rows.forEach((row) => expect(row).toHaveLength(width));
       for (const cell of rows.join(""))
