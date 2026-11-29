@@ -37,6 +37,7 @@ import {
   hasSnow,
   receiveSnow,
   snowWaiting,
+  findsRoom,
   isPetProfile,
   makeFurniture,
   materialsLeft,
@@ -275,11 +276,21 @@ describe("VIP 선물 상자", () => {
       ),
     ]);
     expect(isPetProfile(tooMany)).toBe(false);
-    // A bonus is a walk find: never the star piece.
+    // Room left for more: a walk's five, less the three already kept.
+    expect(findsRoom(pet)).toBe(MAX_FINDS_PER_WALK - 3);
+    // A star piece can come as a find too (the development build, I-082).
+    const stars = applyPending(pet, [
+      careEntry({ kind: "bonus", item: "star" }, at + 20),
+    ]);
+    expect(stars.items.star).toBe(2);
+    expect(stars.walks).toBe(pet.walks);
+    expect(readCare(careEntry({ kind: "bonus", item: "star" }, at))).toEqual(
+      careEntry({ kind: "bonus", item: "star" }, at),
+    );
     expect(
       readCare({
         ...careEntry({ kind: "bonus", item: "leaf" }, at),
-        item: "star",
+        item: "acorn",
       }),
     ).toBeNull();
     expect(readCare(careEntry({ kind: "bonus", item: "leaf" }, at))).toEqual(

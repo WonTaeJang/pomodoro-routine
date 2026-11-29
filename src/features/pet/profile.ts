@@ -413,12 +413,22 @@ export function isLegacyPetProfile(value: unknown): value is LegacyPetProfile {
 }
 
 /**
- * One item a walk and a gift box's worth each, plus up to a run's stars a
- * walk: star finds are not counted on their own.
+ * Finds beyond one a walk and a gift box's worth each: a run's stars, which
+ * are not counted on their own (I-081).
  */
-function hasPossibleFinds(items: number, walks: number, gifts: number) {
-  const extra = items - walks - gifts * GIFT_TOTAL;
+const extraFinds = (items: number, walks: number, gifts: number) =>
+  items - walks - gifts * GIFT_TOTAL;
+
+/** Each extra find is one of a walk's stars, five at most a walk. */
+function possibleFinds(items: number, walks: number, gifts: number) {
+  const extra = extraFinds(items, walks, gifts);
   return extra >= 0 && extra <= walks * MAX_FINDS_PER_WALK;
+}
+
+/** How many more finds this pet can keep and still be read back. */
+export function findsRoom(pet: PetProfile) {
+  const extra = extraFinds(totalItems(pet.items), pet.walks, pet.gifts);
+  return Math.max(0, pet.walks * MAX_FINDS_PER_WALK - extra);
 }
 
 export function isPetProfile(value: unknown): value is PetProfile {
@@ -434,7 +444,7 @@ export function isPetProfile(value: unknown): value is PetProfile {
     isBoxes(p.gifts, p.giftDay) &&
     isBoxes(p.snows, p.snowDay) &&
     // Every item came from a walk, a gift box or a run's stars.
-    hasPossibleFinds(totalItems(p.items!), p.walks!, p.gifts!) &&
+    possibleFinds(totalItems(p.items!), p.walks!, p.gifts!) &&
     Number.isSafeInteger(p.itemsSeen) &&
     p.itemsSeen! >= 0 &&
     p.itemsSeen! <= totalItems(p.items!) &&

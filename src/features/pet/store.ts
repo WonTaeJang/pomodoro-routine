@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { createPetProfile, type PetProfile } from "./profile";
-import { totalItems, type ItemId, type WalkItemId } from "./items";
+import { totalItems, type ItemId } from "./items";
 import type { FurnitureId, Slot } from "./furniture";
 import {
   appendCare,
@@ -31,8 +31,11 @@ type PetStore = {
   recordSnack(): Promise<void>;
   /** A finished walk and the item it brought home. */
   recordWalk(item: ItemId): Promise<void>;
-  /** Walk finds that are not walks: one per star of an obstacle run (I-081). */
-  recordFinds(items: readonly WalkItemId[]): Promise<void>;
+  /**
+   * Finds that are not walks: a walk item per star of an obstacle run
+   * (I-081), or star pieces handed out on the development build.
+   */
+  recordFinds(items: readonly ItemId[]): Promise<void>;
   /** Make a piece of furniture from the items left over. */
   recordCraft(furniture: FurnitureId): Promise<void>;
   /** Put furniture in a slot, or its starting look back with null. */

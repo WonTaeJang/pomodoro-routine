@@ -1,5 +1,5 @@
 import { affinityDay, isDayKey } from "./affinity";
-import { isItemId, isWalkItemId, type ItemId, type WalkItemId } from "./items";
+import { isItemId, type ItemId } from "./items";
 import {
   isFurnitureId,
   isSlot,
@@ -23,8 +23,11 @@ import {
 export type CareInput =
   | { kind: "pats" | "snacks" }
   | { kind: "walks"; item: ItemId }
-  /** A walk find that is not a walk: one per star of an obstacle run (I-081). */
-  | { kind: "bonus"; item: WalkItemId }
+  /**
+   * A find that is not a walk: a walk item per star of an obstacle run
+   * (I-081), or a star piece from the development build (I-082).
+   */
+  | { kind: "bonus"; item: ItemId }
   /** The items found when the box was opened. */
   | { kind: "seen"; count: number }
   | { kind: "craft"; furniture: FurnitureId }
@@ -42,7 +45,7 @@ export type PendingCare = {
 } & (
   | { kind: "pats" | "snacks" | "seen" | "gift" | "snow" }
   | { kind: "walks"; item: ItemId }
-  | { kind: "bonus"; item: WalkItemId }
+  | { kind: "bonus"; item: ItemId }
   | { kind: "craft"; furniture: FurnitureId }
   | { kind: "place"; slot: Slot; furniture: FurnitureId | null }
 );
@@ -64,11 +67,8 @@ export function readCare(value: unknown): PendingCare | null {
     case "snow":
       return { ...base, kind: c.kind };
     case "walks":
-      return isItemId(c.item) ? { ...base, kind: c.kind, item: c.item } : null;
     case "bonus":
-      return isWalkItemId(c.item)
-        ? { ...base, kind: c.kind, item: c.item }
-        : null;
+      return isItemId(c.item) ? { ...base, kind: c.kind, item: c.item } : null;
     case "craft":
       return isFurnitureId(c.furniture)
         ? { ...base, kind: c.kind, furniture: c.furniture }

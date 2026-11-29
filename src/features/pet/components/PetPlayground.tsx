@@ -58,6 +58,7 @@ import {
 } from "../furniture";
 import { useDeviceEdition } from "../useDeviceEdition";
 import { useDailyBoxes } from "../useDailyBoxes";
+import { useDevStars } from "../useDevStars";
 import { GIFT_TOTAL, SNOW_EACH, type DailyBox } from "../profile";
 import { shownPlaced, usePetVip, useVipRoomCleanup } from "../usePetVip";
 import { PetFoundCard, PetWalkMap } from "./PetTrip";
@@ -128,6 +129,7 @@ function PetRoom({ retry }: { retry: () => void }) {
     if (storesReady) void petStore.getState().meet();
   }, [storesReady]);
   const kkami = usePetSprite(storesReady && hydrated);
+  useDevStars(storesReady && hydrated);
   // 휴식 중에 오면 까미가 깨어서 쉬자고 반김
   const resting = useTimerStore((s) => isOnBreak(s.timer));
   const { ready, failed, bindCanvas } = kkami;
