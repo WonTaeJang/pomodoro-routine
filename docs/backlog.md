@@ -313,6 +313,7 @@
   - **세트:** 벽·창·화분·러그는 "재즈 클럽 세트"(소개 "금빛 음표가 흐르는 밤의 재즈 클럽"). 다 놓으면 **재즈 클럽 에디션**(사용자 결정: 그랜드 피아노·빈티지 라디오 무대·네온 간판 세 시안 중 그랜드 피아노): 검정 피아노 광택 본체(비스듬한 광택 한 줄)에 금테, 금빛 이름, 상아빛 헤더, 본체 윗변 가운데에 금테 두른 건반 뚜껑(흰 건반 18개), 방 위로 금빛 음표 다섯이 2초쯤 간격으로 하나씩 떠올랐다 사라짐(움직임 줄이기면 없음).
   - **보이기:** 처음부터 꾸미기·세트 탭에 보임(음표가 없으면 재료 부족). 음표는 댄스 스텝 한 판에 1개라 여섯 개를 다 만들려면 12판.
   - **저장:** 새 가구라 까미 기록 저장 형식 v18. 서버는 그대로.
+- 개발용 음표 (2026-11-30, 사용자 요청): 개발 서버에서 `/pet?notes=20`이면 음표 20개. 별 조각(`?stars=`)과 같은 보너스 기록이고, 둘이 기록을 다시 읽을 수 있는 몫(산책 1번마다 5개)을 함께 씀. 훅 이름은 `useDevStars` → `useDevItems`. 배포에선 꺼짐.
 - 참고: 조각·세트 `furniture.ts`(`jazz` 세트), 그림 `roomArt.ts`(`JAZZ`, 둥근 창은 별 보는 창과 같은 `ROUND`, 도시 `paintCity`), 옷 `sprites/outfitCells.ts`(`FEDORA`·`BOW_TIE`: 머리 옷에 몸에 붙는 `tie`가 함께 있는 첫 옷, 장면은 `homeScene.ts`의 `:tie` 노드), 말풍선 `PetSpeechBubble.tsx`·`_room-art.scss`·`PetIcons.tsx`(`note`), 에디션 `PetJazz.tsx`(`DevicePianoLid`·`JazzNotes`)·`_device.scss`(`$jazz-*`)·`PetPlayground.module.scss`(`data-edition="jazz"`, `.pianoLid`)·`_room-art.scss`(`.jazzNotes`).
 
 ### I-082 · 별 조각 꾸미기: 별빛 천문대

@@ -56,6 +56,12 @@ export const DEV_SWITCHES: { href: string; title: string; summary: string }[] =
       summary:
         "?stars=20 이면 별 조각 20개를 받아요. 로그인했으면 계정에도 남으니 테스트 계정에서만 써요.",
     },
+    {
+      href: "/pet?notes=20",
+      title: "음표 받기",
+      summary:
+        "?notes=20 이면 음표 20개를 받아요(?stars=20&notes=20 처럼 같이 써도 돼요). 로그인했으면 계정에도 남으니 테스트 계정에서만 써요.",
+    },
   ];
 
 export const DEV_PAGES = [...DEV_GAMES, ...DEV_TOOLS];
