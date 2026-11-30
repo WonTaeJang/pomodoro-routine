@@ -96,10 +96,11 @@ describe("창문·화분 도트", () => {
     expect(cells(palace).get("1,1")).toBe("#b3243a"); // a curtain
   });
 
-  it("화분은 모두 같은 크기(크리스마스트리·망원경만 크게)이고 정해진 색만 씀", () => {
+  it("화분은 모두 같은 크기(크리스마스트리·망원경·축음기만 크게)이고 정해진 색만 씀", () => {
     const tall: Record<string, [number, number]> = {
       christmasTree: [31, 19],
       telescopePot: [22, 14],
+      gramophonePot: [18, 13],
     };
     for (const [look, { rows, colors }] of Object.entries(POTS)) {
       const [height, width] = tall[look] ?? [16, 12];

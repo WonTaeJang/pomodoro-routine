@@ -31,6 +31,7 @@ import {
 import { PetGiftBox } from "./PetGiftBox";
 import { PetSnowBox } from "./PetSnowBox";
 import { DeviceSleigh } from "./PetSleigh";
+import { DevicePianoLid } from "./PetJazz";
 import { DeviceConstellation } from "./PetStarry";
 import { WalkMenu, WalkMenuPads, WalkMenuPick } from "./PetWalkMenu";
 import { useWalkMenu } from "../useWalkMenu";
@@ -720,12 +721,13 @@ function PetRoom({ retry }: { retry: () => void }) {
 
 /**
  * What an edition adds to the device: a mark on its top edge (crown,
- * ribbon), the whole sleigh around it (Christmas), or the constellation
- * badge on its corner (starlit observatory).
+ * ribbon), the whole sleigh around it (Christmas), the constellation
+ * badge on its corner (starlit observatory) or the piano lid (jazz club).
  */
 function EditionDecor({ edition }: { edition: EditionId }) {
   if (edition === "christmas") return <DeviceSleigh />;
   if (edition === "star") return <DeviceConstellation />;
+  if (edition === "jazz") return <DevicePianoLid />;
   return (
     <span
       className={styles.editionMark}

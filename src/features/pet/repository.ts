@@ -46,7 +46,7 @@ export interface LocalPetRepository extends PetRepository {
   updateRecord(change: (record: PetRecord) => PetRecord): Promise<PetRecord>;
 }
 
-const VERSION = 17;
+const VERSION = 18;
 /** 저장 형식 버전. 계정(pet_game.version)에도 같은 값을 씀 */
 export const PET_STORAGE_VERSION = VERSION;
 
@@ -58,7 +58,7 @@ export const PET_STORAGE_VERSION = VERSION;
  * (speech bubbles), v11 (the palace set) and v16 (the starlit observatory
  * set) have the shape of the format before them but furniture that older
  * builds would not know; v17 likewise has the dance step's note (I-078), an
- * item they would not know.
+ * item they would not know, and v18 the jazz club set (I-083).
  */
 function missingFields(version: number, pet: LegacyPetProfile) {
   return {

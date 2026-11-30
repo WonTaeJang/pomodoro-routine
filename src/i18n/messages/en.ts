@@ -194,6 +194,7 @@ const en: Messages = {
         palace: "Place them all to turn the device into the palace edition",
         christmas: "Place them all to turn the device into Rudolph's sleigh",
         star: "Place them all to turn the device into the starlit observatory edition",
+        jazz: "Place them all to turn the device into the jazz club edition",
         stage: "Place them all to turn the device into the VIP edition",
       },
       sets: {
@@ -231,6 +232,11 @@ const en: Messages = {
           name: "Starlit observatory set",
           to: "the starlit observatory set",
           intro: "A night room twinkling with gold stars",
+        },
+        jazz: {
+          name: "Jazz club set",
+          to: "the jazz club set",
+          intro: "A night jazz club with gold notes drifting by",
         },
       },
       short: "Not enough",
@@ -454,6 +460,36 @@ const en: Messages = {
           object: "a night sky bubble",
           to: "the night sky bubble",
         },
+        jazzRoom: {
+          name: "Velvet curtain wall",
+          object: "a velvet curtain wall",
+          to: "the velvet curtain wall",
+        },
+        jazzWindow: {
+          name: "Neon sign window",
+          object: "a neon sign window",
+          to: "the neon sign window",
+        },
+        gramophonePot: {
+          name: "Little gramophone",
+          object: "a little gramophone",
+          to: "the little gramophone",
+        },
+        pianoRug: {
+          name: "Piano key rug",
+          object: "a piano key rug",
+          to: "the piano key rug",
+        },
+        jazzHat: {
+          name: "Fedora and bow tie",
+          object: "a fedora and bow tie",
+          to: "the fedora and bow tie",
+        },
+        jazzBubble: {
+          name: "Sheet music bubble",
+          object: "a sheet music bubble",
+          to: "the sheet music bubble",
+        },
         cheerBubble: {
           name: "Cheer sign bubble",
           object: "a cheer sign bubble",
@@ -596,6 +632,7 @@ const en: Messages = {
       palace: "Palace edition!",
       christmas: "Christmas edition!",
       star: "Starlit observatory edition!",
+      jazz: "Jazz club edition!",
       stage: "VIP edition!",
     },
     snow: {
@@ -647,6 +684,7 @@ const en: Messages = {
         palace: "The whole palace set is in: palace edition!",
         christmas: "The whole Christmas set is in: Christmas edition!",
         star: "The whole starlit observatory set is in: starlit observatory edition!",
+        jazz: "The whole jazz club set is in: jazz club edition!",
         stage: "The whole idol stage set is in: VIP edition!",
       },
       craft: "Made {object}",

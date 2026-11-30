@@ -110,10 +110,10 @@ describe("가구 만들기", () => {
     expect(looksFor("rug", [])).toEqual(["plainRug"]);
   });
 
-  it("자리마다 만들 것이 5개씩(별빛 천문대 포함, 크리스마스 1개 더), 재료 조합은 서로 다름", () => {
+  it("자리마다 만들 것이 6개씩(별빛 천문대·재즈 클럽 포함, 크리스마스 1개 더), 재료 조합은 서로 다름", () => {
     for (const slot of SLOTS) {
-      expect(recipesFor(slot, false)).toHaveLength(5);
-      expect(recipesFor(slot, true)).toHaveLength(6);
+      expect(recipesFor(slot, false)).toHaveLength(6);
+      expect(recipesFor(slot, true)).toHaveLength(7);
     }
     for (const { need } of RECIPES)
       expect(Object.values(need).reduce((a, b) => a + b, 0)).toBe(3);
@@ -209,6 +209,10 @@ describe("VIP 조각 (아이돌 무대)", () => {
     const star = setById("star").pieces;
     expect(editionOf({ ...star, bubble: "starBubble" })).toBe("star");
     expect(editionOf({ ...star, window: "twigWindow" })).toBeNull();
+    // The jazz club (I-083).
+    const jazz = setById("jazz").pieces;
+    expect(editionOf({ ...jazz, outfit: "jazzHat" })).toBe("jazz");
+    expect(editionOf({ ...jazz, rug: "starRug" })).toBeNull();
     expect(tintOf(star)).toBeNull();
   });
 
@@ -521,10 +525,20 @@ describe("가구 저장 형식", () => {
     expect(decodePet(encode(7, pet))).toEqual(pet);
   });
 
-  it("v18 이상은 새 버전이라 건드리지 않음", () => {
-    expect(() => decodePet(encode(18, withItems({ leaf: 1 })))).toThrow(
+  it("v19 이상은 새 버전이라 건드리지 않음", () => {
+    expect(() => decodePet(encode(19, withItems({ leaf: 1 })))).toThrow(
       PetStorageError,
     );
+  });
+
+  it("v18은 재즈 클럽 조각을 만들고 놓은 채로 저장·복원 (I-083)", () => {
+    const pet = placeFurniture(
+      makeFurniture(withItems({ note: 2, ball: 1 }), "pianoRug", 0),
+      "rug",
+      "pianoRug",
+      0,
+    );
+    expect(decodePet(encode(18, pet))).toEqual(pet);
   });
 
   it("v17은 댄스 스텝의 음표를 재료로 읽음 (I-078)", () => {
@@ -564,9 +578,10 @@ describe("가구 저장 형식", () => {
 
 describe("말풍선 (발바닥 도장)", () => {
   it("발바닥 도장 1개와 아이템 2개, 도장은 받은 만큼만 남은 재료에 들어감", () => {
-    // Except the night sky bubble, made from star pieces (I-082).
+    // Except the night sky bubble from star pieces (I-082) and the sheet
+    // music bubble from notes (I-083).
     for (const piece of recipesFor("bubble", false).filter(
-      (p) => p.id !== "starBubble",
+      (p) => p.id !== "starBubble" && p.id !== "jazzBubble",
     ))
       expect((piece.need as Record<string, number>).stamp).toBe(1);
     const pet = withItems({ flower: 2, leaf: 1 });

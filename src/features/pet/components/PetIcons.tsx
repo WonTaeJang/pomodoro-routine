@@ -1,7 +1,7 @@
 import type { EditionId, Material, Slot } from "../furniture";
 import type { ItemId } from "../items";
 import type { DailyBox } from "../profile";
-import { STARRY } from "../roomArt";
+import { blackKeyAfter, JAZZ, STARRY } from "../roomArt";
 import { KKAMI_POSES, TREAT_ART } from "../run/runArt";
 import { WALK_GAME_COLORS, walkGameArt, type WalkGameId } from "../walkGames";
 
@@ -179,6 +179,19 @@ const STATUS = {
       "Y.....Y.",
     ],
     colors: { Y: STARRY.brass, W: STARRY.glow, y: STARRY.brassLight },
+  },
+  // 재즈 클럽 에디션 안내 (I-083): 금빛 8분음표 (방 위로 떠오르는 음표도 같은 그림)
+  jazz: {
+    rows: [
+      "...Yy...",
+      "...YYy..",
+      "...Y.Yy.",
+      "...Y..Y.",
+      ".YYY....",
+      "YYYY....",
+      ".YY.....",
+    ],
+    colors: { Y: JAZZ.brassLight, y: JAZZ.brass },
   },
   // 크리스마스 에디션 안내 (I-075): 빨간 코 루돌프
   christmas: {
@@ -462,6 +475,11 @@ const BUBBLE_DECOR = {
     ],
     colors: { g: "#4f8a5b", d: "#2f6b45", r: "#d0383a" },
   },
+  // 오선지 말풍선 (음표, I-083): 까만 8분음표
+  note: {
+    rows: ["..##", "..#.", "..#.", ".##.", "##..", "##.."],
+    colors: { "#": "#2b2523" },
+  },
   // 밤하늘 말풍선 (별 조각, I-082): 초승달
   moon: {
     rows: ["..###", ".##..", "##...", "##...", "##...", ".##..", "..###"],
@@ -698,7 +716,7 @@ export function BoxIcon({
 export function EditionMark({
   edition,
 }: {
-  edition: Exclude<EditionId, "christmas" | "star">;
+  edition: Exclude<EditionId, "christmas" | "star" | "jazz">;
 }) {
   return edition === "palace" ? (
     <PixelIcon art={PALACE_CROWN} size={20} />
@@ -1132,4 +1150,42 @@ export function SlotIcon({ slot }: { slot: Slot }) {
   const art = SLOT_ART[slot];
   // The same 2px cell for all, so the rug stays low and flat.
   return <PixelIcon art={art} size={art.rows.length * 2} />;
+}
+
+// 재즈 클럽 에디션 (I-083): 게임기 윗변의 피아노 건반 뚜껑과 방 위로 떠오르는 금빛 음표
+const PIANO_WHITE_KEYS = 18;
+/**
+ * The keys on the device's lid: white keys 3 cells wide with a seam between,
+ * and black keys over the seams as on the piano rug.
+ */
+const PIANO_LID = (() => {
+  const width = PIANO_WHITE_KEYS * 4 - 1;
+  const blackAfter = (key: number) =>
+    blackKeyAfter(key) && key < PIANO_WHITE_KEYS - 1;
+  const row = (black: boolean) =>
+    Array.from({ length: width }, (_, x) => {
+      const key = Math.floor(x / 4);
+      const at = x % 4;
+      if (black) {
+        // A black key is 3 cells: the last of one key, the seam, the next's first.
+        if (at >= 2 && blackAfter(key)) return "k";
+        if (at === 0 && key > 0 && blackAfter(key - 1)) return "k";
+      }
+      return at === 3 ? "s" : "w";
+    }).join("");
+  return [...Array(4).fill(row(true)), ...Array(3).fill(row(false))];
+})();
+export function PianoLidArt({ cell = 2 }: { cell?: number }) {
+  return (
+    <PixelIcon
+      art={{
+        rows: PIANO_LID,
+        colors: { w: JAZZ.ivory, s: JAZZ.keyLine, k: JAZZ.ebony },
+      }}
+      size={PIANO_LID.length * cell}
+    />
+  );
+}
+export function GoldNoteArt({ cell = 2 }: { cell?: number }) {
+  return <PixelIcon art={STATUS.jazz} size={STATUS.jazz.rows.length * cell} />;
 }

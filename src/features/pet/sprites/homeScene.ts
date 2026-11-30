@@ -3,11 +3,12 @@
 
 import { PET_SNACK_MS } from "../pet";
 import { node, rect, type SceneItem, type Scene } from "../pixel/scene";
-import { clip, keys, showOnly, type Track } from "../pixel/timeline";
+import { clip, keys, type Override, type Track } from "../pixel/timeline";
 import type { MachineDef, Transition } from "../pixel/machine";
 import {
   outfits,
   toRects,
+  uprightCells,
   WORN_LOOKS,
   type Cell,
   type RectSpec,
@@ -182,12 +183,20 @@ type OutfitPose = "upright" | "resting";
 /** The node of an outfit in one pose; the page shows the one Kkami wears. */
 export const outfitNodeId = (look: WornLook, pose: OutfitPose) =>
   `${look}:${pose}`;
-const worn = (pose: OutfitPose, onHead: boolean) =>
-  OUTFITS.filter((outfit) => outfit.onHead === onHead).map((outfit) =>
+/** A head outfit's part on the body (the fedora's bow tie). */
+const tieNodeId = (look: WornLook, pose: OutfitPose) =>
+  `${outfitNodeId(look, pose)}:tie`;
+const TIED = OUTFITS.flatMap(({ look, tie }) => (tie ? [{ look, tie }] : []));
+const worn = (pose: OutfitPose, onHead: boolean) => [
+  ...OUTFITS.filter((outfit) => outfit.onHead === onHead).map((outfit) =>
     node(outfitNodeId(outfit.look, pose), shapes(toRects(outfit[pose])), {
       opacity: 0,
     }),
-  );
+  ),
+  ...(onHead ? [] : TIED).map(({ look, tie }) =>
+    node(tieNodeId(look, pose), shapes(toRects(tie[pose])), { opacity: 0 }),
+  ),
+];
 
 const dog: SceneItem[] = [
   node("tail", [
@@ -664,18 +673,22 @@ export const HOME_MACHINE: MachineDef<HomeState, HomeInput, "snackAgain"> = {
 };
 
 /** Outfit nodes shown for what Kkami wears: none for the starting collar. */
-export function outfitPose(look: string) {
-  return (["upright", "resting"] as const).flatMap((pose) =>
-    showOnly(
-      WORN_LOOKS.map((worn) => outfitNodeId(worn, pose)),
-      (WORN_LOOKS as readonly string[]).includes(look)
-        ? outfitNodeId(look as WornLook, pose)
-        : null,
-    ),
-  );
+export function outfitPose(look: string): Override[] {
+  const wearing = (WORN_LOOKS as readonly string[]).includes(look)
+    ? (look as WornLook)
+    : null;
+  return (["upright", "resting"] as const).flatMap((pose) => {
+    const shown = wearing
+      ? [outfitNodeId(wearing, pose), tieNodeId(wearing, pose)]
+      : [];
+    return [
+      ...WORN_LOOKS.map((worn) => outfitNodeId(worn, pose)),
+      ...TIED.map(({ look: tied }) => tieNodeId(tied, pose)),
+    ].map((id): Override => [id, { opacity: shown.includes(id) ? 1 : 0 }]);
+  });
 }
 
 /** Each outfit standing, for its small picture in the item box and the log. */
 export const OUTFIT_UPRIGHT = Object.fromEntries(
-  OUTFITS.map(({ look, upright }) => [look, upright]),
+  OUTFITS.map((outfit) => [outfit.look, uprightCells(outfit)]),
 ) as Record<WornLook, Cell[]>;

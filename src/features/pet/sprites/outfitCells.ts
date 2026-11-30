@@ -244,6 +244,27 @@ const HAT = [
 ];
 const HAT_COLORS = { o: "#6b4423", h: "#b97c40", d: "#a06632", b: "#5a3a1e" };
 
+// --- Fedora and bow tie (재즈 클럽, 음표 I-083): a black fedora with a red
+// band on the head, a red bow tie on the collar --------------------------------
+const FEDORA = [
+  "........oooooooo........",
+  ".......okkkddkkko.......",
+  "......okkkkkkkkkko......",
+  "......okkkkkkkkkko......",
+  "......orrrrrrrrrro......",
+  "..oooookkkkkkkkkkoooooo.",
+  "okkkkkkkkkkkkkkkkkkkkkko",
+  ".oooooooooooooooooooooo.",
+];
+const FEDORA_COLORS = {
+  o: "#141012",
+  k: "#2f2a2e",
+  d: "#4a444c",
+  r: "#b8324a",
+};
+const BOW_TIE = ["bb....bb", "bbbkkbbb", "bb....bb"];
+const BOW_TIE_COLORS = { b: "#c23a52", k: "#7a1f30" };
+
 const shift = (cells: readonly Cell[], [ox, oy]: readonly [number, number]) =>
   cells.map(([x, y, c]): Cell => [x - ox, y - oy, c]);
 const absolute = (
@@ -309,6 +330,7 @@ export const WORN_LOOKS = [
   "coneCollar",
   "santaSuit",
   "starCape",
+  "jazzHat",
 ] as const;
 export type WornLook = (typeof WORN_LOOKS)[number];
 
@@ -318,6 +340,8 @@ export type Outfit = {
   onHead: boolean;
   upright: Cell[];
   resting: Cell[];
+  /** A head outfit's part on the body (the fedora's bow tie), relative to the dog. */
+  tie?: { upright: Cell[]; resting: Cell[] };
 };
 
 /**
@@ -347,6 +371,17 @@ export function outfits(body: {
       onHead: true,
       upright: shift(grid(132, 60, HAT, HAT_COLORS), ORIGIN.head),
       resting: shift(grid(104, 136, HAT, HAT_COLORS), ORIGIN.restingHead),
+    },
+    {
+      look: "jazzHat",
+      onHead: true,
+      upright: shift(grid(132, 60, FEDORA, FEDORA_COLORS), ORIGIN.head),
+      resting: shift(grid(104, 136, FEDORA, FEDORA_COLORS), ORIGIN.restingHead),
+      // On the collar; lying down the chin hides it.
+      tie: {
+        upright: shift(grid(164, 176, BOW_TIE, BOW_TIE_COLORS), ORIGIN.dog),
+        resting: [],
+      },
     },
     onBody("santaSuit", santaStanding(standing), santaResting(lying)),
     onBody("starCape", capeStanding(standing), capeResting(lying)),
@@ -381,6 +416,19 @@ export function toRects(cells: readonly Cell[]): RectSpec[] {
     }
   }
   return rects;
+}
+
+/** A standing outfit's cells for its small picture: the bow tie just under the hat. */
+export function uprightCells({ upright, tie }: Outfit): Cell[] {
+  if (!tie) return upright;
+  const bottom = Math.max(...upright.map(([, y]) => y));
+  const top = Math.min(...tie.upright.map(([, y]) => y));
+  const centre = (cells: readonly Cell[]) =>
+    (Math.min(...cells.map(([x]) => x)) + Math.max(...cells.map(([x]) => x))) /
+    2;
+  // Whole cells only, or the picture's grid would miss it.
+  const dx = Math.round((centre(upright) - centre(tie.upright)) / C) * C;
+  return [...upright, ...shift(tie.upright, [-dx, top - bottom - 2 * C])];
 }
 
 /** A small picture of a standing outfit: cells counted from its corner. */

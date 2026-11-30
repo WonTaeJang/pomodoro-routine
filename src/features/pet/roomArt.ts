@@ -159,6 +159,72 @@ export const STARRY = {
 /** The moon in a night window. */
 const MOON = "#f3e7b5";
 
+// 재즈 클럽의 밤 (음표, I-083): 버건디 벨벳, 짙은 무대 마루, 앤티크 놋쇠, 네온 분홍, 피아노 흑백
+export const JAZZ = {
+  velvet: "#6b1f2e",
+  velvetLight: "#84293b",
+  velvetDeep: "#521824",
+  brass: "#c99a3c",
+  brassLight: "#e8c26a",
+  wood: "#4a2f22",
+  woodLight: "#553627",
+  woodDeep: "#2e1c14",
+  seam: "#3a241a",
+  neon: "#ff6fae",
+  ivory: "#f7f3ea",
+  keyLine: "#c9c0b0",
+  ebony: "#2b2523",
+};
+/**
+ * Piano keys (the jazz rug and the jazz edition's lid): a black key sits on
+ * the line after white keys 0, 1, 3, 4 and 5 of each seven.
+ */
+export const blackKeyAfter = (white: number) =>
+  [0, 1, 3, 4, 5].includes(white % 7);
+/** City buildings through the jazz window: their tops, by column. */
+const CITY_TOP: Record<number, number> = {
+  2: 12,
+  3: 11,
+  4: 9,
+  5: 9,
+  6: 12,
+  7: 10,
+  8: 10,
+  9: 8,
+  10: 8,
+  11: 11,
+  12: 11,
+  13: 12,
+};
+const CITY_LIGHTS = [
+  [4, 11],
+  [5, 13],
+  [9, 10],
+  [10, 12],
+  [9, 14],
+  [12, 13],
+  [8, 12],
+];
+const CITY: Record<TimeOfDay, { building: string; window: string }> = {
+  dawn: { building: "#6f6a90", window: "#8f8aad" },
+  day: { building: "#9aa3b8", window: "#c6cedc" },
+  dusk: { building: "#4f4568", window: "#f6d264" },
+  night: { building: "#232a48", window: "#f6d264" },
+};
+/** The neon note hung in the jazz window, bottom left. */
+const NEON_NOTE = [
+  [5, 10],
+  [6, 10],
+  [6, 11],
+  [5, 11],
+  [5, 12],
+  [5, 13],
+  [3, 13],
+  [4, 13],
+  [3, 14],
+  [4, 14],
+];
+
 /**
  * A plus-shaped twinkle: `glow` on one of `points`, `arm` (if any) next to
  * one, otherwise null.
@@ -180,17 +246,19 @@ function twinkle(
 type WindowLook = SlotLook<"window">;
 /** Windows whose glass has a round top. */
 const ARCHED = new Set<WindowLook>(["stoneWindow", "palaceWindow"]);
-/** The stargazing window's glass is round and wider, in a thin brass ring. */
+/** The stargazing and jazz windows' glass is round and wider, in a thin ring. */
 const ROUND = { x: 7.5, y: 9.5, r: 5.7, frame: 1 };
+const ROUND_WINDOWS = new Set<WindowLook>(["starWindow", "jazzWindow"]);
 /** Windows made for dark walls: a see-through shadow. */
 const DARK_WALL_WINDOWS = new Set<WindowLook>([
   "palaceWindow",
   "lightstickWindow",
   "starWindow",
+  "jazzWindow",
 ]);
 
 function inPane(look: WindowLook, x: number, y: number) {
-  if (look === "starWindow")
+  if (ROUND_WINDOWS.has(look))
     return Math.hypot(x + 0.5 - ROUND.x, y + 0.5 - ROUND.y) <= ROUND.r;
   if (x < PANE.x0 || x > PANE.x1 || y < PANE.y0 || y > PANE.y1) return false;
   if (!ARCHED.has(look)) return true;
@@ -230,6 +298,9 @@ const frameColor: Record<WindowLook, (x: number, y: number) => string> = {
       : x + y > 21
         ? STARRY.brassShade
         : STARRY.brass,
+  // An antique brass porthole, lit from the top left.
+  jazzWindow: (x, y) =>
+    x + y < 11 ? JAZZ.brassLight : x + y > 21 ? GOLD_SHADE : JAZZ.brass,
 };
 const barColor: Record<WindowLook, string> = {
   plainWindow: CREAM,
@@ -240,6 +311,7 @@ const barColor: Record<WindowLook, string> = {
   lightstickWindow: STAGE.violet,
   christmasWindow: WHITE_PAINT,
   starWindow: STARRY.brass,
+  jazzWindow: JAZZ.brass,
 };
 type Trim = [x: number, y: number, color: string];
 /** The Christmas window's string lights, left to right. */
@@ -336,6 +408,7 @@ const TRIM: Record<WindowLook, Trim[]> = {
     [7, 12, "#d0383a"],
     ...Array.from({ length: 13 }, (_, i): Trim => [1 + i, 17, SNOW]),
   ],
+  jazzWindow: [],
   // A brass star on top of the ring.
   starWindow: [
     [7, 0, STARRY.brassLight],
@@ -397,7 +470,7 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
       cells.set(`${x},${y}`, color);
   };
   const glass = (x: number, y: number) => inPane(look, x, y);
-  const width = look === "starWindow" ? ROUND.frame : FRAME;
+  const width = ROUND_WINDOWS.has(look) ? ROUND.frame : FRAME;
   const nearGlass = (x: number, y: number) => {
     for (let dy = -width; dy <= width; dy++)
       for (let dx = -width; dx <= width; dx++)
@@ -477,6 +550,7 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
   }
   const snowy = look === "christmasWindow";
   if (look === "lightstickWindow") paintCrowd(paint, time);
+  else if (look === "jazzWindow") paintCity(paint, time);
   else if (look !== "starWindow")
     HILL_TOP.forEach((top, i) => {
       const x = PANE.x0 + i;
@@ -498,6 +572,18 @@ function windowCells(look: WindowLook, time: TimeOfDay): Cells {
   for (let x = 0; x < WINDOW_WIDTH; x++) paint(x, BAR.y, barColor[look]);
   for (const [x, y, color] of TRIM[look]) set(x, y, color);
   return cells;
+}
+
+/** The city through the jazz window, lit up after dark, and a neon note sign. */
+function paintCity(
+  paint: (x: number, y: number, color: string) => void,
+  time: TimeOfDay,
+) {
+  const { building, window } = CITY[time];
+  for (const [column, top] of Object.entries(CITY_TOP))
+    for (let y = top; y <= 16; y++) paint(Number(column), y, building);
+  for (const [x, y] of CITY_LIGHTS) if (y >= CITY_TOP[x]) paint(x, y, window);
+  for (const [x, y] of NEON_NOTE) paint(x, y, JAZZ.neon);
 }
 
 /** The crowd seen from the stage: heads, and lightsticks held up, brighter at night. */
@@ -796,6 +882,42 @@ export const POTS: Record<
       T: "#5a3b22",
     },
   },
+  // A gramophone: a brass horn opening up to the left over a record on a
+  // wooden box, with a gold crank.
+  gramophonePot: {
+    rows: [
+      ".hhhh........",
+      "hHHHHh.......",
+      "hHooHHh......",
+      "hHoooHHh.....",
+      ".hHooHHHh....",
+      "..hhHHHHHh...",
+      "....hhHHHHh..",
+      "......hhHHb..",
+      "........hhb..",
+      "..........b..",
+      "..........b..",
+      "..rrrrrrrrbr.",
+      ".DDDDDDDDDDDD",
+      ".WWWWWWWWWWWW",
+      ".WWWWWWWWWWgg",
+      ".WWWWWWWWWWWg",
+      ".wwwwwwwwwwww",
+      ".k..........k",
+    ],
+    colors: {
+      h: "#a8792a",
+      H: "#e8c26a",
+      o: "#5a3a1e",
+      b: "#c99a3c",
+      r: "#2b2523",
+      D: "#5a3a1e",
+      W: "#8a5a32",
+      w: "#6b4423",
+      g: "#f3d27a",
+      k: "#3f2a18",
+    },
+  },
   // Outlined so it stands out on the pastel stage: a silver head, a gold
   // band, a thick stand tied with a pink bow, a gold base.
   standMicPot: {
@@ -1072,6 +1194,36 @@ export const ROOMS: Record<RoomLook, RoomSurfaces> = {
       }),
     },
   },
+  // Burgundy velvet curtains with faint gold notes over a dark wood stage
+  // front with brass studs; dark stage boards.
+  jazzRoom: {
+    wall: {
+      tile: pattern(40, 30, (x, y) => {
+        const note = (ox: number, oy: number) =>
+          ["..##", "..#.", ".##.", "##.."][y - oy]?.[x - ox] === "#";
+        if (note(9, 7) || note(28, 19)) return "#9a5a3a";
+        const fold = x % 8;
+        if (fold === 0) return JAZZ.velvetDeep;
+        if (fold === 1 || fold === 2) return JAZZ.velvetLight;
+        return JAZZ.velvet;
+      }),
+      edge: pattern(12, 9, (x, y) => {
+        if (y === 0) return JAZZ.brassLight;
+        if (y === 1) return JAZZ.brass;
+        if (y === 8 || x === 0) return JAZZ.woodDeep;
+        if (x === 6 && y === 4) return JAZZ.brassLight;
+        return y === 2 ? JAZZ.woodLight : JAZZ.seam;
+      }),
+    },
+    floor: {
+      edge: strip([JAZZ.brass, JAZZ.woodDeep]),
+      tile: pattern(20, 8, (x, y) => {
+        const board = Math.floor(y / 4);
+        if (y % 4 === 3 || (x + (board ? 10 : 0)) % 20 === 0) return JAZZ.seam;
+        return board ? JAZZ.woodLight : JAZZ.wood;
+      }),
+    },
+  },
   // Violet LED wall with gold sparkles and pink hearts over a row of stage
   // lights; a glossy black stage with a pink neon edge.
   stageRoom: {
@@ -1282,6 +1434,25 @@ const RUGS: Record<RugLook, (width: number, height: number) => Paint> = {
       return STARRY.rug;
     });
   },
+  // Piano keys: ivory keys in an ebony frame, black keys in groups of two
+  // and three.
+  pianoRug: (w, h) => {
+    const key = h > 8 ? 3 : 2;
+    const blackTop = Math.ceil((h - 2) * 0.62);
+    return (x, y) => {
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return JAZZ.ebony;
+      const ix = x - 1;
+      const white = Math.floor(ix / key);
+      const at = ix % key;
+      const onLine = at === key - 1;
+      const black =
+        y <= blackTop &&
+        ((onLine && blackKeyAfter(white)) ||
+          (key > 2 && at === 0 && white > 0 && blackKeyAfter(white - 1)));
+      if (black) return JAZZ.ebony;
+      return onLine ? JAZZ.keyLine : JAZZ.ivory;
+    };
+  },
   // A dark stage circle ringed with lights, a gold star in the middle.
   centerStageRug: (w, h) =>
     oval(w, h, (r, angle, x) => {
@@ -1337,6 +1508,7 @@ const BUBBLE_INK: Record<BubbleLook, BubbleInk> = {
   cheerBubble: { line: "#ff4f9a", paper: "#fff0f7", text: "#d0508e" },
   christmasBubble: { line: "#c8373a", paper: "#fffaf3", text: "#b46a5e" },
   starBubble: { line: STARRY.brass, paper: STARRY.night, text: STARRY.glow },
+  jazzBubble: { line: JAZZ.ebony, paper: "#fffaf0", text: "#6b5a4e" },
 };
 const HEART_MARK = ["#.#", "###", ".#."];
 /** 16 x 12: the box (rows 0–8) and its tail below. */
@@ -1393,6 +1565,13 @@ function bubbleArt(look: BubbleLook): PixelArt {
       // A star on the top right.
       const star = twinkle(x, y, [[13, 2]]);
       if (star) return star;
+    }
+    if (look === "jazzBubble") {
+      // Faint staff lines, and a black note on the top right.
+      if ((x === 13 && y >= 1 && y <= 4) || (y === 4 && (x === 11 || x === 12)))
+        return JAZZ.ebony;
+      if ((y === 2 || y === 4 || y === 6) && !edge && x > 0 && x < 15)
+        return words ? text : "#e6dccb";
     }
     if (look === "gameBubble") {
       const ring = (x === 1 || x === 14 || y === 1 || y === 7) && !edge;

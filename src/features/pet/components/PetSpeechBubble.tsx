@@ -132,6 +132,16 @@ function BubbleDecor({ look }: { look: LookId }) {
           <BubbleTail />
         </>
       );
+    case "jazzBubble":
+      // Sheet music: faint staff lines (CSS) and a black note on the top right.
+      return (
+        <>
+          <Decor place="noteTopRight">
+            <BubbleDecorIcon decor="note" size={8} />
+          </Decor>
+          <BubbleTail />
+        </>
+      );
     case "cheerBubble":
       // A fan's cheer sign: sparkles on two corners, held up on a stick.
       return (

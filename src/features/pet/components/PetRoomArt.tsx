@@ -23,6 +23,7 @@ import {
 import { useTimeOfDay } from "../useTimeOfDay";
 import styles from "./PetPlayground.module.scss";
 import { ChristmasSky, WindowLights } from "./PetSleigh";
+import { JazzNotes } from "./PetJazz";
 import { ShootingStar } from "./PetStarry";
 
 /** A room drawing at the room's cell size, or at `cell` pixels per cell. */
@@ -194,6 +195,7 @@ export function PetRoomArt({
       )}
       {christmas && <ChristmasSky />}
       {edition === "star" && <ShootingStar />}
+      {edition === "jazz" && <JazzNotes />}
       {/* What Kkami wears is drawn on his canvas; this only marks where to pick it. */}
       {decorating && slot("outfit", styles.outfitSlot, null)}
     </>

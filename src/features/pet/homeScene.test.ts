@@ -48,9 +48,19 @@ describe("집 까미 장면", () => {
     expect(pose.get(outfitNodeId("brownHat", "resting"))).toEqual({
       opacity: 0,
     });
-    expect([...new Map(outfitPose("plainOutfit")).values()]).toEqual(
-      Array(WORN_LOOKS.length * 2).fill({ opacity: 0 }),
-    );
+    expect(
+      [...new Map(outfitPose("plainOutfit")).values()].every(
+        (props) => props.opacity === 0,
+      ),
+    ).toBe(true);
+    // The fedora comes with its bow tie (재즈 클럽, I-083).
+    const jazz = new Map(outfitPose("jazzHat"));
+    expect(jazz.get(outfitNodeId("jazzHat", "upright"))).toEqual({
+      opacity: 1,
+    });
+    expect(jazz.get(`${outfitNodeId("jazzHat", "upright")}:tie`)).toEqual({
+      opacity: 1,
+    });
   });
 
   it("잠든 까미에 옷을 입히면 누운 모습에 보임", () => {

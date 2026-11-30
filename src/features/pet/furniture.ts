@@ -29,7 +29,8 @@ export type MaterialCounts = Partial<Record<Material, number>>;
  * palace set: one more wall, window, pot and rug (I-067). The Christmas
  * pieces take two snowflakes from the winter snow boxes and a find (I-074,
  * season). The starlit observatory pieces take two star pieces from the
- * obstacle run and a find (I-082). The idol stage and its cheer sign bubble
+ * obstacle run and a find (I-082), and the jazz club pieces two notes from
+ * the dance step and a find (I-083). The idol stage and its cheer sign bubble
  * are never made: VIP accounts have them (vip).
  */
 export const FURNITURE = [
@@ -100,6 +101,13 @@ export const FURNITURE = [
   { id: "starRug", slot: "rug", need: { star: 2, ball: 1 } },
   { id: "starCape", slot: "outfit", need: { star: 2, flower: 1 } },
   { id: "starBubble", slot: "bubble", need: { star: 2, leaf: 1 } },
+  // 재즈 클럽의 밤 (음표, I-083)
+  { id: "jazzRoom", slot: "room", need: { note: 2, pinecone: 1 } },
+  { id: "jazzWindow", slot: "window", need: { note: 2, twig: 1 } },
+  { id: "gramophonePot", slot: "pot", need: { note: 2, stone: 1 } },
+  { id: "pianoRug", slot: "rug", need: { note: 2, ball: 1 } },
+  { id: "jazzHat", slot: "outfit", need: { note: 2, flower: 1 } },
+  { id: "jazzBubble", slot: "bubble", need: { note: 2, leaf: 1 } },
   { id: "stageRoom", slot: "room", need: {}, vip: true },
   { id: "lightstickWindow", slot: "window", need: {}, vip: true },
   { id: "standMicPot", slot: "pot", need: {}, vip: true },
@@ -312,6 +320,18 @@ export const SETS = [
       rug: "starRug",
     },
   },
+  // 음표로 만드는 재즈 클럽의 밤 세트 (I-083). 다 놓으면 재즈 클럽 에디션:
+  // 검정 그랜드 피아노 본체에 금테, 윗변에 건반 뚜껑, 방 위로 금빛 음표가 떠오름
+  {
+    id: "jazz",
+    edition: true,
+    pieces: {
+      room: "jazzRoom",
+      window: "jazzWindow",
+      pot: "gramophonePot",
+      rug: "pianoRug",
+    },
+  },
   // VIP 계정에만 보임 (조각을 만들지 않고 처음부터 가짐). 다 놓으면 VIP 에디션
   {
     id: "stage",
@@ -339,7 +359,8 @@ export type RoomSet = (typeof SETS)[number];
 export type SetId = RoomSet["id"];
 /**
  * Sets that change the device: the palace edition (I-067), the Christmas
- * sleigh (I-075), the starlit observatory (I-082) and the VIP edition.
+ * sleigh (I-075), the starlit observatory (I-082), the jazz club (I-083)
+ * and the VIP edition.
  */
 export type EditionId = Extract<RoomSet, { edition: true }>["id"];
 /** Sets that only colour the device: cabin, floral and stripe. */
