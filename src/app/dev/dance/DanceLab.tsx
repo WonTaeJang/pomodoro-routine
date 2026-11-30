@@ -192,7 +192,8 @@ export function DanceLab() {
   }, [pressLane, releaseLane, toggle, restart]);
 
   const padDown = (lane: Lane) => (event: PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    // Every finger counts, not just the first: two arrows at once take two.
+    if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     pressLane(lane, event.timeStamp);

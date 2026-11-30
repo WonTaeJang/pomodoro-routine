@@ -249,7 +249,8 @@ function ArrowPad({
 }) {
   const t = useTranslations("pet.dance");
   const down = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    // Every finger counts, not just the first: two arrows at once take two.
+    if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     onDown(lane, event.timeStamp);
